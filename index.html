@@ -398,13 +398,14 @@
             gCtx.strokeStyle = 'rgba(255,255,255,0.2)';
             gCtx.beginPath(); gCtx.moveTo(0, 8); gCtx.lineTo(W, 8); gCtx.stroke();
 
+            // 1. Движение и границы экрана
             for (let i = 0; i < objects.length; i++) {
                 const b = objects[i];
                 if (!b.pinned && b !== dragged) {
                     b.vy += 0.45;
                     b.x += b.vx; b.y += b.vy;
                     b.angle += b.vAngle;
-                    b.vx *= 0.99; b.vAngle *= 0.95;
+                    b.vx *= 0.985; b.vAngle *= 0.92;
 
                     const ext = getExtents(b);
                     const hitSpeed = Math.hypot(b.vx, b.vy);
@@ -412,41 +413,89 @@
                         if (Math.random() < 0.35) { b.broken = true; spawnSparks(b.x, b.y, b.color); }
                     }
 
-                    if (b.y + ext.hy > H) {
+                    // Пол с высоким трением и выравниванием коробок на грань
+                    if (b.y + ext.hy >= H) {
                         if (Math.abs(b.vy) > 18 && b.type === 'gift') addCrack(b.x, H, Math.abs(b.vy) / 22);
-                        b.y = H - ext.hy; b.vy *= -0.5; b.vx *= 0.84; b.vAngle *= 0.65;
+                        b.y = H - ext.hy;
+                        b.vy = Math.abs(b.vy) > 2.2 ? -b.vy * 0.35 : 0;
+                        b.vx *= 0.72;
+                        b.vAngle *= 0.5;
+                        if (b.shape !== 'circle' && Math.abs(b.vAngle) < 0.05) {
+                            const snap = Math.round(b.angle / (Math.PI / 2)) * (Math.PI / 2);
+                            b.angle += (snap - b.angle) * 0.25;
+                        }
                     }
                     if (b.y - ext.hy < 0) {
                         if (Math.abs(b.vy) > 16 && b.type === 'gift') addCrack(b.x, 0, Math.abs(b.vy) / 22);
-                        b.y = ext.hy; b.vy *= -0.5;
+                        b.y = ext.hy; b.vy *= -0.45;
                     }
                     if (b.x - ext.hx < 0) {
                         if (Math.abs(b.vx) > 18 && b.type === 'gift') addCrack(0, b.y, Math.abs(b.vx) / 22);
-                        b.x = ext.hx; b.vx *= -0.6;
+                        b.x = ext.hx; b.vx *= -0.55;
                     }
                     if (b.x + ext.hx > W) {
                         if (Math.abs(b.vx) > 18 && b.type === 'gift') addCrack(W, b.y, Math.abs(b.vx) / 22);
-                        b.x = W - ext.hx; b.vx *= -0.6;
+                        b.x = W - ext.hx; b.vx *= -0.55;
                     }
                 }
+            }
 
-                for (let j = i + 1; j < objects.length; j++) {
-                    const o = objects[j];
-                    if (b.pinned && o.pinned) continue;
-                    const hit = checkCollision(b, o);
-                    if (hit) {
+            // 2. Столкновения в 3 прохода с трением (чтобы можно было строить башню друг на друга!)
+            for (let iter = 0; iter < 3; iter++) {
+                for (let i = 0; i < objects.length; i++) {
+                    const b = objects[i];
+                    for (let j = i + 1; j < objects.length; j++) {
+                        const o = objects[j];
+                        if (b.pinned && o.pinned) continue;
+                        const hit = checkCollision(b, o);
+                        if (!hit) continue;
+
                         b.pinned = false; o.pinned = false;
                         const { nx, ny, overlap } = hit;
-                        b.x -= nx * (overlap / 2); b.y -= ny * (overlap / 2);
-                        o.x += nx * (overlap / 2); o.y += ny * (overlap / 2);
-                        const kx = b.vx - o.vx, ky = b.vy - o.vy, p = (nx * kx + ny * ky) * 0.72;
-                        b.vx -= p * nx; b.vy -= p * ny;
-                        o.vx += p * nx; o.vy += p * ny;
-                        b.vAngle += (Math.random() - 0.5) * 0.12;
-                        o.vAngle += (Math.random() - 0.5) * 0.12;
+
+                        // Если один из объектов держат пальцем — двигаем только второй
+                        if (b === dragged) { o.x += nx * overlap; o.y += ny * overlap; }
+                        else if (o === dragged) { b.x -= nx * overlap; b.y -= ny * overlap; }
+                        else {
+                            b.x -= nx * (overlap * 0.5); b.y -= ny * (overlap * 0.5);
+                            o.x += nx * (overlap * 0.5); o.y += ny * (overlap * 0.5);
+                        }
+
+                        if (iter === 0) {
+                            const kx = b.vx - o.vx, ky = b.vy - o.vy;
+                            const velAlongNormal = nx * kx + ny * ky;
+                            if (velAlongNormal > 0) {
+                                const bounce = velAlongNormal > 2.5 ? 0.35 : 0;
+                                const p = velAlongNormal * (1 + bounce) * 0.5;
+                                if (b !== dragged) { b.vx -= p * nx; b.vy -= p * ny; }
+                                if (o !== dragged) { o.vx += p * nx; o.vy += p * ny; }
+                            }
+
+                            // Сильное трение по касательной (не даёт коробкам соскальзывать друг с друга)
+                            const tx = -ny, ty = nx;
+                            const vt = (b.vx - o.vx) * tx + (b.vy - o.vy) * ty;
+                            const frictionImpulse = vt * 0.38;
+                            if (b !== dragged) { b.vx -= frictionImpulse * tx; b.vy -= frictionImpulse * ty; }
+                            if (o !== dragged) { o.vx += frictionImpulse * tx; o.vy += frictionImpulse * ty; }
+
+                            // Выравниваем коробки, когда одна стоит сверху на другой
+                            if (Math.abs(ny) > 0.75) {
+                                [b, o].forEach(box => {
+                                    if (box !== dragged && box.shape !== 'circle') {
+                                        box.vAngle *= 0.4;
+                                        const snap = Math.round(box.angle / (Math.PI / 2)) * (Math.PI / 2);
+                                        box.angle += (snap - box.angle) * 0.25;
+                                    }
+                                });
+                            }
+                        }
                     }
                 }
+            }
 
+            // 3. Отрисовка всех объектов
+            for (let i = 0; i < objects.length; i++) {
+                const b = objects[i];
                 gCtx.save();
                 gCtx.translate(b.x, b.y);
                 gCtx.rotate(b.angle);
@@ -477,7 +526,7 @@
                 } else if (b.shape === 'circle') {
                     const r = b.w / 2;
                     gCtx.fillStyle = b.ribbon;
-                    gCtx.fillRect(-6, -r - 5, 12, 7);
+                    gCtx.fillRect(-5, -r - 4, 10, 6);
                     gCtx.fillStyle = b.color;
                     gCtx.beginPath();
                     gCtx.arc(0, 0, r, 0, Math.PI * 2);
