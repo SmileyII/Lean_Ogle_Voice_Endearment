@@ -64,12 +64,13 @@
         </div>
     </div>
     <script>
+        // Формы (shape): 'square' (квадрат), 'wide' (широкий), 'tall' (высокий), 'circle' (елочный шар)
         const giftsData = [
-            { color: '#e63946', ribbon: '#ffd166', text: 'Ты самый светлый человек в моей жизни! Пусть 2027 год принесет кучу поводов для улыбок ✨', img: '' },
-            { color: '#2a9d8f', ribbon: '#ffffff', text: 'Помнишь этот день? Один из лучших моментов уходящего года!', img: '' },
-            { color: '#457b9d', ribbon: '#ff9f1c', text: 'Желаю, чтобы в новом году сбылась твоя самая смелая мечта 🚀', img: '' },
-            { color: '#f4a261', ribbon: '#e63946', text: 'Спасибо за каждый наш разговор, поддержку и смех до слез ❤️', img: '' },
-            { color: '#8338ec', ribbon: '#ffbe0b', text: 'Официальный купон на вкусный кофе и долгую прогулку в любое время в 2027 году ☕', img: '' }
+            { shape: 'square', color: '#e63946', ribbon: '#ffd166', text: 'Ты самый светлый человек в моей жизни! Пусть 2027 год принесет кучу поводов для улыбок ✨', img: '' },
+            { shape: 'wide', color: '#2a9d8f', ribbon: '#ffffff', text: 'Помнишь этот день? Один из лучших моментов уходящего года!', img: '' },
+            { shape: 'circle', color: '#457b9d', ribbon: '#ff9f1c', text: 'Желаю, чтобы в новом году сбылась твоя самая смелая мечта 🚀', img: '' },
+            { shape: 'tall', color: '#f4a261', ribbon: '#e63946', text: 'Спасибо за каждый наш разговор, поддержку и смех до слез ❤️', img: '' },
+            { shape: 'circle', color: '#8338ec', ribbon: '#ffbe0b', text: 'Официальный купон на вкусный кофе и долгую прогулку в любое время в 2027 году ☕', img: '' }
         ];
 
         const garland = document.getElementById('garland');
@@ -87,27 +88,29 @@
             s: Math.random() * 1 + 0.5, d: Math.random() - 0.5
         }));
 
-        const size = W < 500 ? 68 : 84;
-        const boxes = giftsData.map((data, i) => ({
-            x: (W / (giftsData.length + 1)) * (i + 1),
-            y: 50 + (i % 2) * 70,
-            vx: (Math.random() - 0.5) * 4, vy: 0,
-            angle: (Math.random() - 0.5) * 0.4, vAngle: 0,
-            size, data
-        }));
+        const base = W < 500 ? 66 : 82;
+        const boxes = giftsData.map((data, i) => {
+            let w = base, h = base;
+            if (data.shape === 'wide') { w = base * 1.35; h = base * 0.78; }
+            if (data.shape === 'tall') { w = base * 0.76; h = base * 1.32; }
+            const r = Math.max(w, h) * 0.48;
+            return {
+                x: (W / (giftsData.length + 1)) * (i + 1),
+                y: 80 + (i % 2) * 70,
+                vx: (Math.random() - 0.5) * 4, vy: 0,
+                angle: (Math.random() - 0.5) * 0.4, vAngle: 0,
+                w, h, r, data
+            };
+        });
 
         let dragged = null, startX = 0, startY = 0, lastX = 0, lastY = 0;
-
-        function getPos(e) {
-            const t = e.touches ? e.touches[0] : e;
-            return { x: t.clientX, y: t.clientY };
-        }
+        const getPos = e => { const t = e.touches ? e.touches[0] : e; return { x: t.clientX, y: t.clientY }; };
 
         function onDown(e) {
             const p = getPos(e);
             for (let i = boxes.length - 1; i >= 0; i--) {
                 const b = boxes[i];
-                if (Math.hypot(p.x - b.x, p.y - b.y) < b.size * 0.65) {
+                if (Math.hypot(p.x - b.x, p.y - b.y) < b.r * 1.15) {
                     dragged = b; startX = lastX = p.x; startY = lastY = p.y;
                     b.vx = b.vy = b.vAngle = 0;
                     break;
@@ -118,13 +121,13 @@
         function onMove(e) {
             if (!dragged) return;
             const p = getPos(e);
-            dragged.vx = (p.x - lastX) * 0.8;
-            dragged.vy = (p.y - lastY) * 0.8;
+            dragged.vx = (p.x - lastX) * 0.75;
+            dragged.vy = (p.y - lastY) * 0.75;
             dragged.x = p.x; dragged.y = p.y;
             lastX = p.x; lastY = p.y;
         }
 
-        function onUp(e) {
+        function onUp() {
             if (!dragged) return;
             if (Math.hypot(lastX - startX, lastY - startY) < 10) {
                 document.getElementById('m-text').textContent = dragged.data.text;
@@ -158,20 +161,23 @@
 
             gCtx.clearRect(0, 0, W, H);
             for (let i = 0; i < boxes.length; i++) {
-                const b = boxes[i], half = b.size / 2;
+                const b = boxes[i];
                 if (b !== dragged) {
                     b.vy += 0.45;
                     b.x += b.vx; b.y += b.vy;
                     b.angle += b.vAngle;
                     b.vx *= 0.99; b.vAngle *= 0.96;
 
-                    if (b.y + half > H) { b.y = H - half; b.vy *= -0.55; b.vx *= 0.85; b.vAngle *= 0.7; }
-                    if (b.x - half < 0) { b.x = half; b.vx *= -0.6; }
-                    if (b.x + half > W) { b.x = W - half; b.vx *= -0.6; }
+                    // Пол и верхний барьер (под гирляндой)
+                    if (b.y + b.r > H) { b.y = H - b.r; b.vy *= -0.55; b.vx *= 0.85; b.vAngle *= 0.7; }
+                    if (b.y - b.r < 32) { b.y = 32 + b.r; b.vy *= -0.55; }
+                    // Боковые стены
+                    if (b.x - b.r < 0) { b.x = b.r; b.vx *= -0.6; }
+                    if (b.x + b.r > W) { b.x = W - b.r; b.vx *= -0.6; }
 
                     for (let j = i + 1; j < boxes.length; j++) {
                         const o = boxes[j], dx = o.x - b.x, dy = o.y - b.y;
-                        const dist = Math.hypot(dx, dy), minD = b.size * 0.92;
+                        const dist = Math.hypot(dx, dy), minD = b.r + o.r;
                         if (dist < minD && dist > 0) {
                             const nx = dx / dist, ny = dy / dist, overlap = (minD - dist) / 2;
                             b.x -= nx * overlap; b.y -= ny * overlap;
@@ -186,24 +192,42 @@
                 gCtx.save();
                 gCtx.translate(b.x, b.y);
                 gCtx.rotate(b.angle);
-                gCtx.fillStyle = b.data.color;
-                gCtx.beginPath();
-                gCtx.roundRect(-half, -half, b.size, b.size, 12);
-                gCtx.fill();
-                gCtx.fillStyle = b.data.ribbon;
-                gCtx.fillRect(-half, -6, b.size, 12);
-                gCtx.fillRect(-6, -half, 12, b.size);
-                gCtx.beginPath();
-                gCtx.arc(-8, -half - 4, 8, 0, Math.PI * 2);
-                gCtx.arc(8, -half - 4, 8, 0, Math.PI * 2);
-                gCtx.fill();
+
+                if (b.data.shape === 'circle') {
+                    // Елочный шар
+                    gCtx.fillStyle = b.data.ribbon;
+                    gCtx.fillRect(-7, -b.r - 6, 14, 8);
+                    gCtx.fillStyle = b.data.color;
+                    gCtx.beginPath();
+                    gCtx.arc(0, 0, b.r, 0, Math.PI * 2);
+                    gCtx.fill();
+                    // Блик на шаре
+                    gCtx.fillStyle = 'rgba(255,255,255,0.28)';
+                    gCtx.beginPath();
+                    gCtx.arc(-b.r * 0.32, -b.r * 0.32, b.r * 0.25, 0, Math.PI * 2);
+                    gCtx.fill();
+                } else {
+                    // Коробка (квадрат, широкая или высокая)
+                    const hw = b.w / 2, hh = b.h / 2;
+                    gCtx.fillStyle = b.data.color;
+                    gCtx.beginPath();
+                    gCtx.roundRect(-hw, -hh, b.w, b.h, 12);
+                    gCtx.fill();
+                    gCtx.fillStyle = b.data.ribbon;
+                    gCtx.fillRect(-hw, -6, b.w, 12);
+                    gCtx.fillRect(-6, -hh, 12, b.h);
+                    gCtx.beginPath();
+                    gCtx.arc(-8, -hh - 4, 8, 0, Math.PI * 2);
+                    gCtx.arc(8, -hh - 4, 8, 0, Math.PI * 2);
+                    gCtx.fill();
+                }
                 gCtx.restore();
             }
             requestAnimationFrame(loop);
         }
         loop();
 
-            window.addEventListener('resize', () => {
+        window.addEventListener('resize', () => {
             W = snowC.width = gameC.width = window.innerWidth;
             H = snowC.height = gameC.height = window.innerHeight;
         });
