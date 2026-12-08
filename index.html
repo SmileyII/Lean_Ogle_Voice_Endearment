@@ -12,28 +12,21 @@
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             color: #fff; touch-action: none;
         }
-        .garland {
-            position: absolute; top: 0; left: 0; width: 100%;
-            display: flex; justify-content: space-around; padding-top: 8px;
-            z-index: 5; pointer-events: none;
-        }
-        .bulb { width: 12px; height: 18px; border-radius: 50%; animation: glow 1.5s infinite alternate; }
-        .bulb:nth-child(4n+1) { background: #ff4d4d; box-shadow: 0 0 15px #ff4d4d; }
-        .bulb:nth-child(4n+2) { background: #ffd11a; box-shadow: 0 0 15px #ffd11a; animation-delay: 0.4s; }
-        .bulb:nth-child(4n+3) { background: #4dff88; box-shadow: 0 0 15px #4dff88; animation-delay: 0.8s; }
-        .bulb:nth-child(4n+4) { background: #4da6ff; box-shadow: 0 0 15px #4da6ff; animation-delay: 1.2s; }
-        @keyframes glow { 0% { opacity: 0.4; transform: scale(0.9); } 100% { opacity: 1; transform: scale(1.1); } }
-        .header-text {
-            position: absolute; top: 12%; width: 100%; text-align: center;
-            pointer-events: none; z-index: 2; padding: 0 20px;
-        }
-        .header-text h1 { font-size: 2rem; text-shadow: 0 0 20px rgba(255,255,255,0.5); margin-bottom: 8px; }
-        .header-text p { font-size: 0.95rem; color: #a3c2f0; }
-        canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
         #snow { z-index: 1; pointer-events: none; }
+        #cracks { z-index: 2; pointer-events: none; }
         #game { z-index: 3; }
+        .hint {
+            position: absolute; top: 22%; width: 100%; text-align: center;
+            font-size: 0.9rem; color: rgba(163, 194, 240, 0.7); pointer-events: none; z-index: 2;
+        }
+        .reset-btn {
+            position: fixed; bottom: 14px; right: 14px; z-index: 6;
+            background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.25);
+            padding: 6px 12px; border-radius: 10px; font-size: 0.8rem; backdrop-filter: blur(4px);
+        }
         .modal {
-            position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(5px);
+            position: fixed; inset: 0; background: rgba(0,0,0,0.78); backdrop-filter: blur(5px);
             display: flex; align-items: center; justify-content: center; z-index: 10;
             opacity: 0; pointer-events: none; transition: opacity 0.25s; padding: 20px;
         }
@@ -41,21 +34,18 @@
         .card {
             background: #162238; border: 2px solid #ffd11a; border-radius: 20px;
             padding: 24px; max-width: 360px; width: 100%; text-align: center;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
         }
         .card img { width: 100%; max-height: 260px; object-fit: cover; border-radius: 12px; margin-bottom: 16px; display: none; }
         .card p { font-size: 1.1rem; line-height: 1.5; margin-bottom: 20px; }
-        .btn { background: #ff4d4d; color: #fff; border: none; padding: 10px 24px; border-radius: 12px; font-size: 1rem; font-weight: bold; cursor: pointer; }
+        .btn { background: #ff4d4d; color: #fff; border: none; padding: 10px 24px; border-radius: 12px; font-weight: bold; }
     </style>
 </head>
 <body>
-    <div class="garland" id="garland"></div>
-    <div class="header-text">
-        <h1>С Новым 2027 Годом! 🎄</h1>
-        <p>Подарки можно кидать, а если нажать — откроется сюрприз!</p>
-    </div>
+    <div class="hint">Кидай подарки в буквы и гирлянду — здесь можно всё сломать! 💥</div>
     <canvas id="snow"></canvas>
+    <canvas id="cracks"></canvas>
     <canvas id="game"></canvas>
+    <button class="reset-btn" onclick="location.reload()">🔄 Починить сайт</button>
     <div class="modal" id="modal">
         <div class="card">
             <img id="m-img" src="" alt="">
@@ -64,56 +54,91 @@
         </div>
     </div>
     <script>
-        // Твои подарки: пиши только текст и (по желанию) имя файла картинки (.png / .jpg)
         const giftsData = [
-            { text: 'Ты самый светлый человек в моей жизни! Пусть 2027 год принесет кучу поводов для улыбок ✨', img: 'images/fack.jpg' },
-            { text: 'Помнишь этот день? Один из лучших моментов уходящего года!', img: 'cards.jpg' },
+            { text: 'Ты самый светлый человек в моей жизни! Пусть 2027 год принесет кучу поводов для улыбок ✨', img: '' },
+            { text: 'Помнишь этот день? Один из лучших моментов уходящего года!', img: 'images/foto1.png' },
             { text: 'Желаю, чтобы в новом году сбылась твоя самая смелая мечта 🚀', img: '' },
             { text: 'Спасибо за каждый наш разговор, поддержку и смех до слез ❤️', img: '' },
             { text: 'Официальный купон на вкусный кофе и долгую прогулку в любое время в 2027 году ☕', img: '' }
         ];
 
-        const shapes = ['square', 'wide', 'tall', 'circle'];
-        const palettes = [
-            { color: '#e63946', ribbon: '#ffd166' },
-            { color: '#2a9d8f', ribbon: '#ffffff' },
-            { color: '#457b9d', ribbon: '#ff9f1c' },
-            { color: '#f4a261', ribbon: '#e63946' },
-            { color: '#8338ec', ribbon: '#ffbe0b' },
-            { color: '#d62828', ribbon: '#fcbf49' },
-            { color: '#06d6a0', ribbon: '#118ab2' }
-        ];
-
-        const garland = document.getElementById('garland');
-        for (let i = 0; i < Math.floor(window.innerWidth / 28); i++) {
-            const b = document.createElement('div'); b.className = 'bulb'; garland.appendChild(b);
-        }
-
         const snowC = document.getElementById('snow'), sCtx = snowC.getContext('2d');
+        const crackC = document.getElementById('cracks'), cCtx = crackC.getContext('2d');
         const gameC = document.getElementById('game'), gCtx = gameC.getContext('2d');
-        let W = snowC.width = gameC.width = window.innerWidth;
-        let H = snowC.height = gameC.height = window.innerHeight;
+        let W = snowC.width = crackC.width = gameC.width = window.innerWidth;
+        let H = snowC.height = crackC.height = gameC.height = window.innerHeight;
 
-        const flakes = Array.from({ length: 80 }, () => ({
-            x: Math.random() * W, y: Math.random() * H, r: Math.random() * 3 + 1,
-            s: Math.random() * 1 + 0.5, d: Math.random() - 0.5
+        // Снег
+        const flakes = Array.from({ length: 75 }, () => ({
+            x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2.5 + 1,
+            s: Math.random() + 0.5, d: Math.random() - 0.5
         }));
 
-        const base = W < 500 ? 66 : 82;
-        const boxes = giftsData.map((data, i) => {
+        // Функция рисования ледяных трещин
+        function addCrack(x, y, power = 1) {
+            cCtx.strokeStyle = 'rgba(220, 240, 255, 0.55)';
+            cCtx.lineWidth = 1.3;
+            const rays = Math.floor(5 + power * 4);
+            for (let i = 0; i < rays; i++) {
+                let cx = x, cy = y, ang = (Math.PI * 2 / rays) * i + (Math.random() - 0.5) * 0.5;
+                cCtx.beginPath(); cCtx.moveTo(cx, cy);
+                const steps = Math.floor(4 + power * 5);
+                for (let s = 0; s < steps; s++) {
+                    ang += (Math.random() - 0.5) * 0.7;
+                    const len = 12 + Math.random() * 22;
+                    cx += Math.cos(ang) * len; cy += Math.sin(ang) * len;
+                    cCtx.lineTo(cx, cy);
+                }
+                cCtx.stroke();
+            }
+        }
+
+        const objects = [];
+
+        // 1. Подарки
+        const shapes = ['square', 'wide', 'tall', 'circle'];
+        const palettes = [
+            { color: '#e63946', ribbon: '#ffd166' }, { color: '#2a9d8f', ribbon: '#ffffff' },
+            { color: '#457b9d', ribbon: '#ff9f1c' }, { color: '#f4a261', ribbon: '#e63946' },
+            { color: '#8338ec', ribbon: '#ffbe0b' }
+        ];
+        const base = W < 500 ? 64 : 80;
+        giftsData.forEach((data, i) => {
             const shape = shapes[Math.floor(Math.random() * shapes.length)];
             const pal = palettes[Math.floor(Math.random() * palettes.length)];
             let w = base, h = base;
-            if (shape === 'wide') { w = base * 1.35; h = base * 0.78; }
-            if (shape === 'tall') { w = base * 0.76; h = base * 1.32; }
-            const r = Math.max(w, h) * 0.48;
-            return {
-                x: (W / (giftsData.length + 1)) * (i + 1),
-                y: 80 + (i % 2) * 70,
-                vx: (Math.random() - 0.5) * 4, vy: 0,
-                angle: (Math.random() - 0.5) * 0.4, vAngle: 0,
-                w, h, r, shape, color: pal.color, ribbon: pal.ribbon, data
-            };
+            if (shape === 'wide') { w = base * 1.32; h = base * 0.78; }
+            if (shape === 'tall') { w = base * 0.76; h = base * 1.3; }
+            objects.push({
+                type: 'gift', x: (W / (giftsData.length + 1)) * (i + 1), y: H * 0.55,
+                vx: (Math.random() - 0.5) * 3, vy: 0, angle: 0, vAngle: 0,
+                w, h, r: Math.max(w, h) * 0.48, shape, color: pal.color, ribbon: pal.ribbon,
+                pinned: false, data
+            });
+        });
+
+        // 2. Физическая гирлянда (висит сверху, пока не собьют)
+        const bulbColors = ['#ff4d4d', '#ffd11a', '#4dff88', '#4da6ff'];
+        const bulbCount = Math.floor(W / 32);
+        for (let i = 0; i < bulbCount; i++) {
+            objects.push({
+                type: 'bulb', x: (W / (bulbCount + 1)) * (i + 1), y: 16,
+                vx: 0, vy: 0, angle: 0, vAngle: 0, r: 9,
+                color: bulbColors[i % 4], phase: i * 0.6, pinned: true
+            });
+        }
+
+        // 3. Физические буквы заголовка
+        const title = 'С Новым 2027!';
+        const fontSize = Math.min(34, Math.floor(W / 11));
+        const startTextX = (W - title.length * (fontSize * 0.62)) / 2;
+        [...title].forEach((char, i) => {
+            if (char === ' ') return;
+            objects.push({
+                type: 'letter', char, x: startTextX + i * (fontSize * 0.62), y: H * 0.14,
+                vx: 0, vy: 0, angle: 0, vAngle: 0, r: fontSize * 0.45,
+                fontSize, pinned: true
+            });
         });
 
         let dragged = null, startX = 0, startY = 0, lastX = 0, lastY = 0;
@@ -121,14 +146,18 @@
 
         function onDown(e) {
             const p = getPos(e);
-            for (let i = boxes.length - 1; i >= 0; i--) {
-                const b = boxes[i];
-                if (Math.hypot(p.x - b.x, p.y - b.y) < b.r * 1.15) {
+            let hit = false;
+            for (let i = objects.length - 1; i >= 0; i--) {
+                const b = objects[i];
+                if (Math.hypot(p.x - b.x, p.y - b.y) < b.r * 1.2) {
+                    b.pinned = false;
                     dragged = b; startX = lastX = p.x; startY = lastY = p.y;
                     b.vx = b.vy = b.vAngle = 0;
+                    hit = true;
                     break;
                 }
             }
+            if (!hit) addCrack(p.x, p.y, 0.8); // Тап по пустому экрану тоже делает трещину!
         }
 
         function onMove(e) {
@@ -142,14 +171,14 @@
 
         function onUp() {
             if (!dragged) return;
-            if (Math.hypot(lastX - startX, lastY - startY) < 10) {
+            if (dragged.type === 'gift' && Math.hypot(lastX - startX, lastY - startY) < 10) {
                 document.getElementById('m-text').textContent = dragged.data.text;
                 const img = document.getElementById('m-img');
                 if (dragged.data.img) { img.src = dragged.data.img; img.style.display = 'block'; }
                 else { img.style.display = 'none'; }
                 document.getElementById('modal').classList.add('active');
             } else {
-                dragged.vAngle = dragged.vx * 0.015;
+                dragged.vAngle = dragged.vx * 0.018;
             }
             dragged = null;
         }
@@ -161,7 +190,7 @@
         window.addEventListener('touchmove', onMove, { passive: true });
         window.addEventListener('touchend', onUp);
 
-        function loop() {
+        function loop(t) {
             sCtx.clearRect(0, 0, W, H);
             sCtx.fillStyle = 'rgba(255,255,255,0.8)';
             sCtx.beginPath();
@@ -173,72 +202,89 @@
             sCtx.fill();
 
             gCtx.clearRect(0, 0, W, H);
-            for (let i = 0; i < boxes.length; i++) {
-                const b = boxes[i];
-                if (b !== dragged) {
+
+            // Провод гирлянды
+            gCtx.strokeStyle = 'rgba(255,255,255,0.2)';
+            gCtx.beginPath(); gCtx.moveTo(0, 8); gCtx.lineTo(W, 8); gCtx.stroke();
+
+            for (let i = 0; i < objects.length; i++) {
+                const b = objects[i];
+                if (!b.pinned && b !== dragged) {
                     b.vy += 0.45;
                     b.x += b.vx; b.y += b.vy;
                     b.angle += b.vAngle;
                     b.vx *= 0.99; b.vAngle *= 0.96;
 
-                    if (b.y + b.r > H) { b.y = H - b.r; b.vy *= -0.55; b.vx *= 0.85; b.vAngle *= 0.7; }
-                    if (b.y - b.r < 32) { b.y = 32 + b.r; b.vy *= -0.55; }
-                    if (b.x - b.r < 0) { b.x = b.r; b.vx *= -0.6; }
-                    if (b.x + b.r > W) { b.x = W - b.r; b.vx *= -0.6; }
-
-                    for (let j = i + 1; j < boxes.length; j++) {
-                        const o = boxes[j], dx = o.x - b.x, dy = o.y - b.y;
-                        const dist = Math.hypot(dx, dy), minD = b.r + o.r;
-                        if (dist < minD && dist > 0) {
-                            const nx = dx / dist, ny = dy / dist, overlap = (minD - dist) / 2;
-                            b.x -= nx * overlap; b.y -= ny * overlap;
-                            o.x += nx * overlap; o.y += ny * overlap;
-                            const kx = b.vx - o.vx, ky = b.vy - o.vy, p = (nx * kx + ny * ky) * 0.75;
-                            b.vx -= p * nx; b.vy -= p * ny;
-                            o.vx += p * nx; o.vy += p * ny;
-                        }
+                    // Удары о границы + трещины при сильном ударе
+                    const speed = Math.hypot(b.vx, b.vy);
+                    if (b.y + b.r > H) {
+                        if (speed > 13 && b.type === 'gift') addCrack(b.x, H, speed / 18);
+                        b.y = H - b.r; b.vy *= -0.55; b.vx *= 0.85; b.vAngle *= 0.7;
+                    }
+                    if (b.y - b.r < 0) {
+                        if (speed > 12 && b.type === 'gift') addCrack(b.x, 0, speed / 18);
+                        b.y = b.r; b.vy *= -0.55;
+                    }
+                    if (b.x - b.r < 0) {
+                        if (speed > 13 && b.type === 'gift') addCrack(0, b.y, speed / 18);
+                        b.x = b.r; b.vx *= -0.6;
+                    }
+                    if (b.x + b.r > W) {
+                        if (speed > 13 && b.type === 'gift') addCrack(W, b.y, speed / 18);
+                        b.x = W - b.r; b.vx *= -0.6;
                     }
                 }
 
+                // Столкновения между всеми объектами (подарки сбивают буквы и лампочки!)
+                for (let j = i + 1; j < objects.length; j++) {
+                    const o = objects[j], dx = o.x - b.x, dy = o.y - b.y;
+                    const dist = Math.hypot(dx, dy), minD = b.r + o.r;
+                    if (dist < minD && dist > 0) {
+                        b.pinned = false; o.pinned = false;
+                        const nx = dx / dist, ny = dy / dist, overlap = (minD - dist) / 2;
+                        b.x -= nx * overlap; b.y -= ny * overlap;
+                        o.x += nx * overlap; o.y += ny * overlap;
+                        const kx = b.vx - o.vx, ky = b.vy - o.vy, p = (nx * kx + ny * ky) * 0.75;
+                        b.vx -= p * nx; b.vy -= p * ny;
+                        o.vx += p * nx; o.vy += p * ny;
+                        b.vAngle += (Math.random() - 0.5) * 0.15;
+                        o.vAngle += (Math.random() - 0.5) * 0.15;
+                    }
+                }
+
+                // Отрисовка объекта
                 gCtx.save();
                 gCtx.translate(b.x, b.y);
                 gCtx.rotate(b.angle);
 
-                if (b.shape === 'circle') {
-                    gCtx.fillStyle = b.ribbon;
-                    gCtx.fillRect(-7, -b.r - 6, 14, 8);
+                if (b.type === 'bulb') {
+                    const glow = 0.6 + 0.4 * Math.sin(t * 0.005 + b.phase);
+                    gCtx.shadowColor = b.color; gCtx.shadowBlur = 14 * glow;
                     gCtx.fillStyle = b.color;
-                    gCtx.beginPath();
-                    gCtx.arc(0, 0, b.r, 0, Math.PI * 2);
-                    gCtx.fill();
-                    gCtx.fillStyle = 'rgba(255,255,255,0.28)';
-                    gCtx.beginPath();
-                    gCtx.arc(-b.r * 0.32, -b.r * 0.32, b.r * 0.25, 0, Math.PI * 2);
-                    gCtx.fill();
+                    gCtx.beginPath(); gCtx.ellipse(0, 0, 6, 9, 0, 0, Math.PI * 2); gCtx.fill();
+                } else if (b.type === 'letter') {
+                    gCtx.font = `bold ${b.fontSize}px sans-serif`;
+                    gCtx.textAlign = 'center'; gCtx.textBaseline = 'middle';
+                    gCtx.shadowColor = 'rgba(255,255,255,0.4)'; gCtx.shadowBlur = 10;
+                    gCtx.fillStyle = '#fff';
+                    gCtx.fillText(b.char, 0, 0);
+                } else if (b.shape === 'circle') {
+                    gCtx.fillStyle = b.ribbon; gCtx.fillRect(-7, -b.r - 6, 14, 8);
+                    gCtx.fillStyle = b.color; gCtx.beginPath(); gCtx.arc(0, 0, b.r, 0, Math.PI * 2); gCtx.fill();
+                    gCtx.fillStyle = 'rgba(255,255,255,0.28)'; gCtx.beginPath();
+                    gCtx.arc(-b.r * 0.32, -b.r * 0.32, b.r * 0.25, 0, Math.PI * 2); gCtx.fill();
                 } else {
                     const hw = b.w / 2, hh = b.h / 2;
-                    gCtx.fillStyle = b.color;
-                    gCtx.beginPath();
-                    gCtx.roundRect(-hw, -hh, b.w, b.h, 12);
-                    gCtx.fill();
+                    gCtx.fillStyle = b.color; gCtx.beginPath(); gCtx.roundRect(-hw, -hh, b.w, b.h, 12); gCtx.fill();
                     gCtx.fillStyle = b.ribbon;
-                    gCtx.fillRect(-hw, -6, b.w, 12);
-                    gCtx.fillRect(-6, -hh, 12, b.h);
-                    gCtx.beginPath();
-                    gCtx.arc(-8, -hh - 4, 8, 0, Math.PI * 2);
-                    gCtx.arc(8, -hh - 4, 8, 0, Math.PI * 2);
-                    gCtx.fill();
+                    gCtx.fillRect(-hw, -6, b.w, 12); gCtx.fillRect(-6, -hh, 12, b.h);
+                    gCtx.beginPath(); gCtx.arc(-8, -hh - 4, 8, 0, Math.PI * 2); gCtx.arc(8, -hh - 4, 8, 0, Math.PI * 2); gCtx.fill();
                 }
                 gCtx.restore();
             }
             requestAnimationFrame(loop);
         }
-        loop();
-
-        window.addEventListener('resize', () => {
-            W = snowC.width = gameC.width = window.innerWidth;
-            H = snowC.height = gameC.height = window.innerHeight;
-        });
+        requestAnimationFrame(loop);
     </script>
 </body>
 </html>
