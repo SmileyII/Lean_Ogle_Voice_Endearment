@@ -3,312 +3,209 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>С новым годом, моя любимая сталкерша! ❤️✨</title>
-    <script src="https://cloudflare.com"></script>
+    <title>С Новым 2027 Годом! ✨</title>
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            user-select: none;
-            -webkit-user-select: none;
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
         body, html {
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
+            width: 100%; height: 100%; overflow: hidden;
             background: radial-gradient(circle at center, #1a2a44 0%, #090d16 100%);
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            color: #fff;
-            touch-action: none;
+            color: #fff; touch-action: none;
         }
         .garland {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            display: flex;
-            justify-content: space-around;
-            padding-top: 8px;
-            z-index: 5;
-            pointer-events: none;
+            position: absolute; top: 0; left: 0; width: 100%;
+            display: flex; justify-content: space-around; padding-top: 8px;
+            z-index: 5; pointer-events: none;
         }
-        .bulb {
-            width: 12px;
-            height: 18px;
-            border-radius: 50%;
-            animation: glow 1.5s infinite alternate;
-        }
-        .bulb:nth-child(4n+1) { background: #ff4d4d; box-shadow: 0 0 15px #ff4d4d; animation-delay: 0s; }
+        .bulb { width: 12px; height: 18px; border-radius: 50%; animation: glow 1.5s infinite alternate; }
+        .bulb:nth-child(4n+1) { background: #ff4d4d; box-shadow: 0 0 15px #ff4d4d; }
         .bulb:nth-child(4n+2) { background: #ffd11a; box-shadow: 0 0 15px #ffd11a; animation-delay: 0.4s; }
         .bulb:nth-child(4n+3) { background: #4dff88; box-shadow: 0 0 15px #4dff88; animation-delay: 0.8s; }
         .bulb:nth-child(4n+4) { background: #4da6ff; box-shadow: 0 0 15px #4da6ff; animation-delay: 1.2s; }
-        @keyframes glow {
-            0% { opacity: 0.4; transform: scale(0.9); }
-            100% { opacity: 1; transform: scale(1.1); }
-        }
+        @keyframes glow { 0% { opacity: 0.4; transform: scale(0.9); } 100% { opacity: 1; transform: scale(1.1); } }
         .header-text {
-            position: absolute;
-            top: 12%;
-            width: 100%;
-            text-align: center;
-            pointer-events: none;
-            z-index: 2;
-            padding: 0 20px;
+            position: absolute; top: 12%; width: 100%; text-align: center;
+            pointer-events: none; z-index: 2; padding: 0 20px;
         }
-        .header-text h1 {
-            font-size: 2rem;
-            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
-            margin-bottom: 8px;
+        .header-text h1 { font-size: 2rem; text-shadow: 0 0 20px rgba(255,255,255,0.5); margin-bottom: 8px; }
+        .header-text p { font-size: 0.95rem; color: #a3c2f0; }
+        canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        #snow { z-index: 1; pointer-events: none; }
+        #game { z-index: 3; }
+        .modal {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(5px);
+            display: flex; align-items: center; justify-content: center; z-index: 10;
+            opacity: 0; pointer-events: none; transition: opacity 0.25s; padding: 20px;
         }
-        .header-text p {
-            font-size: 0.95rem;
-            color: #a3c2f0;
+        .modal.active { opacity: 1; pointer-events: auto; }
+        .card {
+            background: #162238; border: 2px solid #ffd11a; border-radius: 20px;
+            padding: 24px; max-width: 360px; width: 100%; text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
         }
-        #snow-canvas, #physics-canvas {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-        }
-        #snow-canvas { z-index: 1; pointer-events: none; }
-        #physics-canvas { z-index: 3; }
-        .modal-overlay {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0, 0, 0, 0.75);
-            backdrop-filter: blur(5px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 10;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.3s ease;
-            padding: 20px;
-        }
-        .modal-overlay.active {
-            opacity: 1;
-            pointer-events: auto;
-        }
-        .modal-card {
-            background: #162238;
-            border: 2px solid #ffd11a;
-            border-radius: 20px;
-            padding: 24px;
-            max-width: 360px;
-            width: 100%;
-            text-align: center;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-            transform: scale(0.8);
-            transition: transform 0.3s ease;
-        }
-        .modal-overlay.active .modal-card {
-            transform: scale(1);
-        }
-        .modal-card img {
-            width: 100%;
-            max-height: 260px;
-            object-fit: cover;
-            border-radius: 12px;
-            margin-bottom: 16px;
-            display: none;
-        }
-        .modal-card p {
-            font-size: 1.1rem;
-            line-height: 1.5;
-            margin-bottom: 20px;
-        }
-        .close-btn {
-            background: #ff4d4d;
-            color: white;
-            border: none;
-            padding: 10px 24px;
-            border-radius: 12px;
-            font-size: 1rem;
-            font-weight: bold;
-            cursor: pointer;
-        }
+        .card img { width: 100%; max-height: 260px; object-fit: cover; border-radius: 12px; margin-bottom: 16px; display: none; }
+        .card p { font-size: 1.1rem; line-height: 1.5; margin-bottom: 20px; }
+        .btn { background: #ff4d4d; color: #fff; border: none; padding: 10px 24px; border-radius: 12px; font-size: 1rem; font-weight: bold; cursor: pointer; }
     </style>
 </head>
 <body>
-
     <div class="garland" id="garland"></div>
-
     <div class="header-text">
-        <h1>С новым годом, моя любимая сталкерша! ❤️✨</h1>
-        <p>Бери подарочки, они все для тебя</p>
+        <h1>С Новым 2027 Годом! 🎄</h1>
+        <p>Подарки можно кидать, а если нажать — откроется сюрприз!</p>
     </div>
-
-    <canvas id="snow-canvas"></canvas>
-    <canvas id="physics-canvas"></canvas>
-
-    <div class="modal-overlay" id="modal">
-        <div class="modal-card">
-            <img id="modal-img" src="" alt="Наше фото">
-            <p id="modal-text"></p>
-            <button class="close-btn" onclick="closeModal()">Закрыть</button>
+    <canvas id="snow"></canvas>
+    <canvas id="game"></canvas>
+    <div class="modal" id="modal">
+        <div class="card">
+            <img id="m-img" src="" alt="">
+            <p id="m-text"></p>
+            <button class="btn" onclick="document.getElementById('modal').classList.remove('active')">Закрыть</button>
         </div>
     </div>
-
     <script>
         const giftsData = [
-            { color: '#e63946', ribbon: '#ffd166', text: 'Ты самый светлый человек в моей жизни! Пусть 2027 год принесет кучу поводов для улыбок ✨', img: 'cards.jpg' },
-            { color: '#2a9d8f', ribbon: '#ffffff', text: 'Помнишь этот день? Один из лучших моментов уходящего года!', img: 'https://unsplash.com' },
+            { color: '#e63946', ribbon: '#ffd166', text: 'Ты самый светлый человек в моей жизни! Пусть 2027 год принесет кучу поводов для улыбок ✨', img: '' },
+            { color: '#2a9d8f', ribbon: '#ffffff', text: 'Помнишь этот день? Один из лучших моментов уходящего года!', img: '' },
             { color: '#457b9d', ribbon: '#ff9f1c', text: 'Желаю, чтобы в новом году сбылась твоя самая смелая мечта 🚀', img: '' },
             { color: '#f4a261', ribbon: '#e63946', text: 'Спасибо за каждый наш разговор, поддержку и смех до слез ❤️', img: '' },
             { color: '#8338ec', ribbon: '#ffbe0b', text: 'Официальный купон на вкусный кофе и долгую прогулку в любое время в 2027 году ☕', img: '' }
         ];
 
         const garland = document.getElementById('garland');
-        const bulbCount = Math.floor(window.innerWidth / 28);
-        for (let i = 0; i < bulbCount; i++) {
-            const bulb = document.createElement('div');
-            bulb.className = 'bulb';
-            garland.appendChild(bulb);
+        for (let i = 0; i < Math.floor(window.innerWidth / 28); i++) {
+            const b = document.createElement('div'); b.className = 'bulb'; garland.appendChild(b);
         }
 
-        const snowCanvas = document.getElementById('snow-canvas');
-        const sCtx = snowCanvas.getContext('2d');
-        let width = snowCanvas.width = window.innerWidth;
-        let height = snowCanvas.height = window.innerHeight;
+        const snowC = document.getElementById('snow'), sCtx = snowC.getContext('2d');
+        const gameC = document.getElementById('game'), gCtx = gameC.getContext('2d');
+        let W = snowC.width = gameC.width = window.innerWidth;
+        let H = snowC.height = gameC.height = window.innerHeight;
 
-        const snowflakes = Array.from({ length: 80 }, () => ({
-            x: Math.random() * width,
-            y: Math.random() * height,
-            r: Math.random() * 3 + 1,
-            speed: Math.random() * 1 + 0.5,
-            drift: Math.random() * 1 - 0.5
+        const flakes = Array.from({ length: 80 }, () => ({
+            x: Math.random() * W, y: Math.random() * H, r: Math.random() * 3 + 1,
+            s: Math.random() * 1 + 0.5, d: Math.random() - 0.5
         }));
 
-        function drawSnow() {
-            sCtx.clearRect(0, 0, width, height);
-            sCtx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+        const size = W < 500 ? 68 : 84;
+        const boxes = giftsData.map((data, i) => ({
+            x: (W / (giftsData.length + 1)) * (i + 1),
+            y: 50 + (i % 2) * 70,
+            vx: (Math.random() - 0.5) * 4, vy: 0,
+            angle: (Math.random() - 0.5) * 0.4, vAngle: 0,
+            size, data
+        }));
+
+        let dragged = null, startX = 0, startY = 0, lastX = 0, lastY = 0;
+
+        function getPos(e) {
+            const t = e.touches ? e.touches[0] : e;
+            return { x: t.clientX, y: t.clientY };
+        }
+
+        function onDown(e) {
+            const p = getPos(e);
+            for (let i = boxes.length - 1; i >= 0; i--) {
+                const b = boxes[i];
+                if (Math.hypot(p.x - b.x, p.y - b.y) < b.size * 0.65) {
+                    dragged = b; startX = lastX = p.x; startY = lastY = p.y;
+                    b.vx = b.vy = b.vAngle = 0;
+                    break;
+                }
+            }
+        }
+
+        function onMove(e) {
+            if (!dragged) return;
+            const p = getPos(e);
+            dragged.vx = (p.x - lastX) * 0.8;
+            dragged.vy = (p.y - lastY) * 0.8;
+            dragged.x = p.x; dragged.y = p.y;
+            lastX = p.x; lastY = p.y;
+        }
+
+        function onUp(e) {
+            if (!dragged) return;
+            if (Math.hypot(lastX - startX, lastY - startY) < 10) {
+                document.getElementById('m-text').textContent = dragged.data.text;
+                const img = document.getElementById('m-img');
+                if (dragged.data.img) { img.src = dragged.data.img; img.style.display = 'block'; }
+                else { img.style.display = 'none'; }
+                document.getElementById('modal').classList.add('active');
+            } else {
+                dragged.vAngle = dragged.vx * 0.015;
+            }
+            dragged = null;
+        }
+
+        gameC.addEventListener('mousedown', onDown);
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+        gameC.addEventListener('touchstart', onDown, { passive: true });
+        window.addEventListener('touchmove', onMove, { passive: true });
+        window.addEventListener('touchend', onUp);
+
+        function loop() {
+            sCtx.clearRect(0, 0, W, H);
+            sCtx.fillStyle = 'rgba(255,255,255,0.8)';
             sCtx.beginPath();
-            for (let f of snowflakes) {
-                sCtx.moveTo(f.x, f.y);
-                sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-                f.y += f.speed;
-                f.x += f.drift;
-                if (f.y > height) { f.y = -5; f.x = Math.random() * width; }
-                if (f.x > width) f.x = 0;
-                if (f.x < 0) f.x = width;
+            for (let f of flakes) {
+                sCtx.moveTo(f.x, f.y); sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                f.y += f.s; f.x += f.d;
+                if (f.y > H) { f.y = -5; f.x = Math.random() * W; }
             }
             sCtx.fill();
-            requestAnimationFrame(drawSnow);
-        }
-        drawSnow();
 
-        const { Engine, Render, Runner, Bodies, Composite, Mouse, MouseConstraint, Events } = Matter;
-        const engine = Engine.create();
-        const physCanvas = document.getElementById('physics-canvas');
+            gCtx.clearRect(0, 0, W, H);
+            for (let i = 0; i < boxes.length; i++) {
+                const b = boxes[i], half = b.size / 2;
+                if (b !== dragged) {
+                    b.vy += 0.45;
+                    b.x += b.vx; b.y += b.vy;
+                    b.angle += b.vAngle;
+                    b.vx *= 0.99; b.vAngle *= 0.96;
 
-        const render = Render.create({
-            canvas: physCanvas,
-            engine: engine,
-            options: {
-                width: width,
-                height: height,
-                wireframes: false,
-                background: 'transparent'
+                    if (b.y + half > H) { b.y = H - half; b.vy *= -0.55; b.vx *= 0.85; b.vAngle *= 0.7; }
+                    if (b.x - half < 0) { b.x = half; b.vx *= -0.6; }
+                    if (b.x + half > W) { b.x = W - half; b.vx *= -0.6; }
+
+                    for (let j = i + 1; j < boxes.length; j++) {
+                        const o = boxes[j], dx = o.x - b.x, dy = o.y - b.y;
+                        const dist = Math.hypot(dx, dy), minD = b.size * 0.92;
+                        if (dist < minD && dist > 0) {
+                            const nx = dx / dist, ny = dy / dist, overlap = (minD - dist) / 2;
+                            b.x -= nx * overlap; b.y -= ny * overlap;
+                            o.x += nx * overlap; o.y += ny * overlap;
+                            const kx = b.vx - o.vx, ky = b.vy - o.vy, p = (nx * kx + ny * ky) * 0.75;
+                            b.vx -= p * nx; b.vy -= p * ny;
+                            o.vx += p * nx; o.vy += p * ny;
+                        }
+                    }
+                }
+
+                gCtx.save();
+                gCtx.translate(b.x, b.y);
+                gCtx.rotate(b.angle);
+                gCtx.fillStyle = b.data.color;
+                gCtx.beginPath();
+                gCtx.roundRect(-half, -half, b.size, b.size, 12);
+                gCtx.fill();
+                gCtx.fillStyle = b.data.ribbon;
+                gCtx.fillRect(-half, -6, b.size, 12);
+                gCtx.fillRect(-6, -half, 12, b.size);
+                gCtx.beginPath();
+                gCtx.arc(-8, -half - 4, 8, 0, Math.PI * 2);
+                gCtx.arc(8, -half - 4, 8, 0, Math.PI * 2);
+                gCtx.fill();
+                gCtx.restore();
             }
-        });
-
-        const wallOptions = { isStatic: true, render: { visible: false } };
-        const ground = Bodies.rectangle(width / 2, height + 30, width * 2, 60, wallOptions);
-        const leftWall = Bodies.rectangle(-30, height / 2, 60, height * 4, wallOptions);
-        const rightWall = Bodies.rectangle(width + 30, height / 2, 60, height * 4, wallOptions);
-        Composite.add(engine.world, [ground, leftWall, rightWall]);
-
-        const giftBodies = giftsData.map((data, index) => {
-            const size = width < 500 ? 68 : 85;
-            const x = (width / (giftsData.length + 1)) * (index + 1);
-            const y = 60 + (index % 2) * 80;
-            const body = Bodies.rectangle(x, y, size, size, {
-                restitution: 0.65,
-                friction: 0.3,
-                chamfer: { radius: 10 },
-                render: { fillStyle: data.color }
-            });
-            body.giftInfo = data;
-            body.boxSize = size;
-            return body;
-        });
-        Composite.add(engine.world, giftBodies);
-
-        Events.on(render, 'afterRender', () => {
-            const ctx = render.context;
-            giftBodies.forEach(body => {
-                const { x, y } = body.position;
-                const size = body.boxSize;
-                ctx.save();
-                ctx.translate(x, y);
-                ctx.rotate(body.angle);
-                ctx.fillStyle = body.giftInfo.ribbon;
-                ctx.fillRect(-size / 2, -6, size, 12);
-                ctx.fillRect(-6, -size / 2, 12, size);
-                ctx.beginPath();
-                ctx.arc(-8, -size / 2 - 4, 8, 0, Math.PI * 2);
-                ctx.arc(8, -size / 2 - 4, 8, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-            });
-        });
-
-        const mouse = Mouse.create(physCanvas);
-        const mouseConstraint = MouseConstraint.create(engine, {
-            mouse: mouse,
-            constraint: { stiffness: 0.2, render: { visible: false } }
-        });
-        Composite.add(engine.world, mouseConstraint);
-
-        let startPos = { x: 0, y: 0 };
-        let clickedBody = null;
-
-        Events.on(mouseConstraint, 'mousedown', (e) => {
-            startPos = { x: e.mouse.position.x, y: e.mouse.position.y };
-            clickedBody = mouseConstraint.body;
-        });
-
-        Events.on(mouseConstraint, 'mouseup', (e) => {
-            if (!clickedBody) return;
-            const dx = e.mouse.position.x - startPos.x;
-            const dy = e.mouse.position.y - startPos.y;
-            if (Math.hypot(dx, dy) < 10 && clickedBody.giftInfo) {
-                openModal(clickedBody.giftInfo);
-            }
-            clickedBody = null;
-        });
-
-        const modal = document.getElementById('modal');
-        const modalImg = document.getElementById('modal-img');
-        const modalText = document.getElementById('modal-text');
-
-        function openModal(info) {
-            modalText.textContent = info.text;
-            if (info.img) {
-                modalImg.src = info.img;
-                modalImg.style.display = 'block';
-            } else {
-                modalImg.style.display = 'none';
-            }
-            modal.classList.add('active');
+            requestAnimationFrame(loop);
         }
+        loop();
 
-        function closeModal() {
-            modal.classList.remove('active');
-        }
-
-        Render.run(render);
-        const runner = Runner.create();
-        Runner.run(runner, engine);
-
-        window.addEventListener('resize', () => {
-            width = snowCanvas.width = render.canvas.width = window.innerWidth;
-            height = snowCanvas.height = render.canvas.height = window.innerHeight;
-            Matter.Body.setPosition(ground, { x: width / 2, y: height + 30 });
-            Matter.Body.setPosition(rightWall, { x: width + 30, y: height / 2 });
+            window.addEventListener('resize', () => {
+            W = snowC.width = gameC.width = window.innerWidth;
+            H = snowC.height = gameC.height = window.innerHeight;
         });
     </script>
 </body>
