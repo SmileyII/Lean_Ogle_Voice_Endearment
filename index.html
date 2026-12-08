@@ -73,27 +73,99 @@
             s: Math.random() + 0.5, d: Math.random() - 0.5
         }));
 
-        function addCrack(x, y, power = 1) {
-            cCtx.strokeStyle = 'rgba(220, 240, 255, 0.55)';
-            cCtx.lineWidth = 1.3;
-            const rays = Math.floor(5 + power * 4);
-            for (let i = 0; i < rays; i++) {
-                let cx = x, cy = y, ang = (Math.PI * 2 / rays) * i + (Math.random() - 0.5) * 0.5;
-                cCtx.beginPath(); cCtx.moveTo(cx, cy);
-                const steps = Math.floor(4 + power * 5);
-                for (let s = 0; s < steps; s++) {
-                    ang += (Math.random() - 0.5) * 0.7;
-                    const len = 12 + Math.random() * 22;
-                    cx += Math.cos(ang) * len; cy += Math.sin(ang) * len;
-                    cCtx.lineTo(cx, cy);
+        // Синтезатор звука хруста стекла (без внешних файлов)
+        let audioCtx = null;
+        function playGlassSound(power = 1) {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const now = audioCtx.currentTime;
+                // Короткий звонкий всплеск шума + высокий стеклянный щелчок
+                const bufSize = Math.floor(audioCtx.sampleRate * 0.14);
+                const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < bufSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.25));
                 }
-                cCtx.stroke();
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buf;
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'highpass';
+                filter.frequency.value = 2400;
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(Math.min(0.45, 0.2 * power), now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                noise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+                noise.start(now);
+
+                // Высокий стеклянный отзвук
+                const osc = audioCtx.createOscillator();
+                const oGain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(3200 + Math.random() * 1400, now);
+                osc.frequency.exponentialRampToValueAtTime(900, now + 0.08);
+                oGain.gain.setValueAtTime(0.12, now);
+                oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                osc.connect(oGain); oGain.connect(audioCtx.destination);
+                osc.start(now); osc.stop(now + 0.08);
+            } catch (e) {}
+        }
+
+        // Объёмные трещины (слой глубины + ледяной блик + ответвления)
+        let lastCrackTime = 0;
+        function addCrack(x, y, power = 1) {
+            const now = performance.now();
+            if (now - lastCrackTime < 360) return; // Защита от «дорожки» из трещин
+            lastCrackTime = now;
+
+            playGlassSound(power);
+
+            const rays = Math.floor(6 + power * 4);
+            const paths = [];
+
+            for (let i = 0; i < rays; i++) {
+                let cx = x, cy = y, ang = (Math.PI * 2 / rays) * i + (Math.random() - 0.5) * 0.45;
+                const pts = [{ x: cx, y: cy }];
+                const steps = Math.floor(4 + power * 4);
+                for (let s = 0; s < steps; s++) {
+                    ang += (Math.random() - 0.5) * 0.65;
+                    const len = 14 + Math.random() * 24;
+                    cx += Math.cos(ang) * len; cy += Math.sin(ang) * len;
+                    pts.push({ x: cx, y: cy });
+                    // Мелкие боковые сколы
+                    if (s > 0 && Math.random() < 0.45) {
+                        const bAng = ang + (Math.random() > 0.5 ? 0.7 : -0.7);
+                        paths.push([{ x: cx, y: cy }, { x: cx + Math.cos(bAng) * 16, y: cy + Math.sin(bAng) * 16 }]);
+                    }
+                }
+                paths.push(pts);
             }
+
+            // 1. Тёмная глубокая тень трещины (со сдвигом вниз-вправо)
+            cCtx.lineCap = 'round';
+            cCtx.lineJoin = 'round';
+            cCtx.strokeStyle = 'rgba(2, 8, 20, 0.75)';
+            cCtx.lineWidth = 2.4;
+            paths.forEach(pts => {
+                cCtx.beginPath();
+                cCtx.moveTo(pts[0].x + 1.5, pts[0].y + 2);
+                for (let k = 1; k < pts.length; k++) cCtx.lineTo(pts[k].x + 1.5, pts[k].y + 2);
+                cCtx.stroke();
+            });
+
+            // 2. Яркая светлая грань скола
+            cCtx.strokeStyle = 'rgba(235, 248, 255, 0.78)';
+            cCtx.lineWidth = 1.2;
+            paths.forEach(pts => {
+                cCtx.beginPath();
+                cCtx.moveTo(pts[0].x, pts[0].y);
+                for (let k = 1; k < pts.length; k++) cCtx.lineTo(pts[k].x, pts[k].y);
+                cCtx.stroke();
+            });
         }
 
         const objects = [];
 
-        // 1. Подарки — стоят аккуратно на дне экрана без трещин на старте
         const shapes = ['square', 'wide', 'tall', 'circle'];
         const palettes = [
             { color: '#e63946', ribbon: '#ffd166' }, { color: '#2a9d8f', ribbon: '#ffffff' },
@@ -116,7 +188,6 @@
             });
         });
 
-        // 2. Гирлянда
         const bulbColors = ['#ff4d4d', '#ffd11a', '#4dff88', '#4da6ff'];
         const bulbCount = Math.floor(W / 32);
         for (let i = 0; i < bulbCount; i++) {
@@ -127,7 +198,6 @@
             });
         }
 
-        // 3. Буквы заголовка — висят ровно, пока их не собьют
         const title = 'С Новым 2027!';
         const fontSize = Math.min(34, Math.floor(W / 11));
         const stepX = fontSize * 0.64;
@@ -140,24 +210,21 @@
                 fontSize, pinned: true
             });
         });
-        
+
         let dragged = null, startX = 0, startY = 0, lastX = 0, lastY = 0;
         const getPos = e => { const t = e.touches ? e.touches[0] : e; return { x: t.clientX, y: t.clientY }; };
 
         function onDown(e) {
             const p = getPos(e);
-            let hit = false;
             for (let i = objects.length - 1; i >= 0; i--) {
                 const b = objects[i];
                 if (Math.hypot(p.x - b.x, p.y - b.y) < b.r * 1.25) {
                     b.pinned = false;
                     dragged = b; startX = lastX = p.x; startY = lastY = p.y;
                     b.vx = b.vy = b.vAngle = 0;
-                    hit = true;
                     break;
                 }
             }
-            if (!hit) addCrack(p.x, p.y, 0.8);
         }
 
         function onMove(e) {
@@ -214,28 +281,28 @@
                     b.angle += b.vAngle;
                     b.vx *= 0.99; b.vAngle *= 0.96;
 
-                    const speed = Math.hypot(b.vx, b.vy);
+                    // Трещина появляется только при реальном сильном броске (скорость > 18)
                     if (b.y + b.r > H) {
-                        if (speed > 13 && b.type === 'gift') addCrack(b.x, H, speed / 18);
+                        if (Math.abs(b.vy) > 18 && b.type === 'gift') addCrack(b.x, H, Math.abs(b.vy) / 22);
                         b.y = H - b.r; b.vy *= -0.55; b.vx *= 0.85; b.vAngle *= 0.7;
                     }
                     if (b.y - b.r < 0) {
-                        if (speed > 12 && b.type === 'gift') addCrack(b.x, 0, speed / 18);
+                        if (Math.abs(b.vy) > 16 && b.type === 'gift') addCrack(b.x, 0, Math.abs(b.vy) / 22);
                         b.y = b.r; b.vy *= -0.55;
                     }
                     if (b.x - b.r < 0) {
-                        if (speed > 13 && b.type === 'gift') addCrack(0, b.y, speed / 18);
+                        if (Math.abs(b.vx) > 18 && b.type === 'gift') addCrack(0, b.y, Math.abs(b.vx) / 22);
                         b.x = b.r; b.vx *= -0.6;
                     }
                     if (b.x + b.r > W) {
-                        if (speed > 13 && b.type === 'gift') addCrack(W, b.y, speed / 18);
+                        if (Math.abs(b.vx) > 18 && b.type === 'gift') addCrack(W, b.y, Math.abs(b.vx) / 22);
                         b.x = W - b.r; b.vx *= -0.6;
                     }
                 }
 
                 for (let j = i + 1; j < objects.length; j++) {
                     const o = objects[j];
-                    if (b.pinned && o.pinned) continue; // Висящие объекты не сбивают сами себя
+                    if (b.pinned && o.pinned) continue;
                     const dx = o.x - b.x, dy = o.y - b.y;
                     const dist = Math.hypot(dx, dy), minD = b.r + o.r;
                     if (dist < minD && dist > 0) {
