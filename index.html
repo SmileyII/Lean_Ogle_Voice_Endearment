@@ -17,8 +17,8 @@
         #cracks { z-index: 2; pointer-events: none; }
         #game { z-index: 3; }
         .hint {
-            position: absolute; top: 22%; width: 100%; text-align: center;
-            font-size: 0.9rem; color: rgba(163, 194, 240, 0.7); pointer-events: none; z-index: 2;
+            position: absolute; top: 21%; width: 100%; text-align: center;
+            font-size: 0.85rem; color: rgba(163, 194, 240, 0.7); pointer-events: none; z-index: 2; padding: 0 16px;
         }
         .roast {
             position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%) scale(0.85);
@@ -31,12 +31,12 @@
         }
         .roast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
         .controls {
-            position: fixed; bottom: 14px; right: 14px; z-index: 6;
-            display: flex; gap: 8px;
+            position: fixed; top: 34px; right: 12px; z-index: 6;
+            display: flex; gap: 6px;
         }
         .ctrl-btn {
-            background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.25);
-            padding: 7px 12px; border-radius: 10px; font-size: 0.8rem; backdrop-filter: blur(4px);
+            background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.85); border: 1px solid rgba(255,255,255,0.2);
+            padding: 5px 10px; border-radius: 10px; font-size: 0.75rem; backdrop-filter: blur(4px);
             cursor: pointer;
         }
         .modal {
@@ -159,7 +159,6 @@
             } catch (e) {}
         }
 
-        // Музыка включена сразу при старте (и подхватывается при первом касании экрана, если браузер ждал клик)
         let musicEnabled = true, musicStarted = false, musicInterval = null, noteIdx = 0;
         const melody = [
             [659, 0.25], [659, 0.25], [659, 0.5], [659, 0.25], [659, 0.25], [659, 0.5],
@@ -196,15 +195,11 @@
         function toggleMusic() {
             musicEnabled = !musicEnabled;
             document.getElementById('music-btn').textContent = musicEnabled ? '🎵 Музыка: Вкл' : '🎵 Музыка: Выкл';
-            if (musicEnabled) {
-                startMusicLoop();
-            } else {
-                clearTimeout(musicInterval);
-                musicStarted = false;
-            }
+            if (musicEnabled) startMusicLoop();
+            else { clearTimeout(musicInterval); musicStarted = false; }
         }
         startMusicLoop();
-        
+
         let lastCrackTime = 0;
         function addCrack(x, y, power = 1) {
             const now = performance.now();
@@ -260,18 +255,18 @@
             { color: '#457b9d', ribbon: '#ff9f1c' }, { color: '#f4a261', ribbon: '#e63946' },
             { color: '#8338ec', ribbon: '#ffbe0b' }
         ];
-        const base = W < 500 ? 64 : 80;
+
+        const base = Math.min(76, Math.floor((W - 40) / (giftsData.length * 1.18)));
         giftsData.forEach((data, i) => {
             const shape = shapes[Math.floor(Math.random() * shapes.length)];
             const pal = palettes[Math.floor(Math.random() * palettes.length)];
             let w = base, h = base;
-            if (shape === 'wide') { w = base * 1.32; h = base * 0.78; }
-            if (shape === 'tall') { w = base * 0.76; h = base * 1.3; }
-            const r = Math.max(w, h) * 0.48;
+            if (shape === 'wide') { w = base * 1.3; h = base * 0.72; }
+            if (shape === 'tall') { w = base * 0.72; h = base * 1.28; }
             objects.push({
-                type: 'gift', x: (W / (giftsData.length + 1)) * (i + 1), y: H - r,
+                type: 'gift', x: (W / (giftsData.length + 1)) * (i + 1), y: H - h / 2,
                 vx: 0, vy: 0, angle: 0, vAngle: 0,
-                w, h, r, shape, color: pal.color, ribbon: pal.ribbon, pinned: false, data
+                w, h, shape, color: pal.color, ribbon: pal.ribbon, pinned: false, data
             });
         });
 
@@ -280,22 +275,63 @@
         for (let i = 0; i < bulbCount; i++) {
             objects.push({
                 type: 'bulb', x: (W / (bulbCount + 1)) * (i + 1), y: 16,
-                vx: 0, vy: 0, angle: 0, vAngle: 0, r: 9,
+                vx: 0, vy: 0, angle: 0, vAngle: 0, w: 14, h: 18, shape: 'circle',
                 color: bulbColors[i % 4], phase: i * 0.6, pinned: true, broken: false
             });
         }
 
         const title = 'С Новым 2027!';
-        const fontSize = Math.min(34, Math.floor(W / 11));
+        const fontSize = Math.min(34, Math.floor(W / 11.5));
         const stepX = fontSize * 0.64;
         const startTextX = (W - (title.length - 1) * stepX) / 2;
         [...title].forEach((char, i) => {
             if (char === ' ') return;
             objects.push({
                 type: 'letter', char, x: startTextX + i * stepX, y: H * 0.14,
-                vx: 0, vy: 0, angle: 0, vAngle: 0, r: fontSize * 0.34, fontSize, pinned: true
+                vx: 0, vy: 0, angle: 0, vAngle: 0, w: fontSize * 0.62, h: fontSize * 0.85,
+                shape: 'square', fontSize, pinned: true
             });
         });
+
+        function getExtents(b) {
+            if (b.shape === 'circle') { const r = b.w / 2; return { hx: r, hy: r }; }
+            const c = Math.abs(Math.cos(b.angle)), s = Math.abs(Math.sin(b.angle));
+            return { hx: (b.w * c + b.h * s) / 2, hy: (b.w * s + b.h * c) / 2 };
+        }
+
+        function checkCollision(a, b) {
+            if (a.shape === 'circle' && b.shape === 'circle') {
+                const dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy);
+                const minD = (a.w + b.w) / 2;
+                if (dist < minD && dist > 0) return { nx: dx / dist, ny: dy / dist, overlap: minD - dist };
+                return null;
+            }
+            const getAxes = o => o.shape === 'circle' ? [] : [
+                { x: Math.cos(o.angle), y: Math.sin(o.angle) },
+                { x: -Math.sin(o.angle), y: Math.cos(o.angle) }
+            ];
+            let axes = [...getAxes(a), ...getAxes(b)];
+            if (a.shape === 'circle' || b.shape === 'circle') {
+                const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+                axes.push({ x: dx / len, y: dy / len });
+            }
+            const proj = (o, ax) => {
+                const c = o.x * ax.x + o.y * ax.y;
+                if (o.shape === 'circle') return { min: c - o.w / 2, max: c + o.w / 2 };
+                const ca = Math.cos(o.angle), sa = Math.sin(o.angle);
+                const r = (o.w / 2) * Math.abs(ax.x * ca + ax.y * sa) + (o.h / 2) * Math.abs(-ax.x * sa + ax.y * ca);
+                return { min: c - r, max: c + r };
+            };
+            let minOverlap = Infinity, bestAxis = null;
+            for (const ax of axes) {
+                const pA = proj(a, ax), pB = proj(b, ax);
+                const overlap = Math.min(pA.max, pB.max) - Math.max(pA.min, pB.min);
+                if (overlap <= 0) return null;
+                if (overlap < minOverlap) { minOverlap = overlap; bestAxis = ax; }
+            }
+            const dir = ((b.x - a.x) * bestAxis.x + (b.y - a.y) * bestAxis.y) >= 0 ? 1 : -1;
+            return { nx: bestAxis.x * dir, ny: bestAxis.y * dir, overlap: minOverlap };
+        }
 
         let dragged = null, startX = 0, startY = 0, lastX = 0, lastY = 0;
         const getPos = e => { const t = e.touches ? e.touches[0] : e; return { x: t.clientX, y: t.clientY }; };
@@ -305,7 +341,10 @@
             const p = getPos(e);
             for (let i = objects.length - 1; i >= 0; i--) {
                 const b = objects[i];
-                if (Math.hypot(p.x - b.x, p.y - b.y) < b.r * 1.25) {
+                const dx = p.x - b.x, dy = p.y - b.y;
+                const ca = Math.cos(-b.angle), sa = Math.sin(-b.angle);
+                const lx = dx * ca - dy * sa, ly = dx * sa + dy * ca;
+                if (Math.abs(lx) <= b.w * 0.62 && Math.abs(ly) <= b.h * 0.62) {
                     b.pinned = false;
                     dragged = b; startX = lastX = p.x; startY = lastY = p.y;
                     b.vx = b.vy = b.vAngle = 0;
@@ -365,49 +404,46 @@
                     b.vy += 0.45;
                     b.x += b.vx; b.y += b.vy;
                     b.angle += b.vAngle;
-                    b.vx *= 0.99; b.vAngle *= 0.96;
+                    b.vx *= 0.99; b.vAngle *= 0.95;
 
+                    const ext = getExtents(b);
                     const hitSpeed = Math.hypot(b.vx, b.vy);
-                    if (b.type === 'bulb' && !b.broken && hitSpeed > 13 && (b.y + b.r >= H || b.x - b.r <= 0 || b.x + b.r >= W)) {
-                        if (Math.random() < 0.35) {
-                            b.broken = true;
-                            spawnSparks(b.x, b.y, b.color);
-                        }
+                    if (b.type === 'bulb' && !b.broken && hitSpeed > 13 && (b.y + ext.hy >= H || b.x - ext.hx <= 0 || b.x + ext.hx >= W)) {
+                        if (Math.random() < 0.35) { b.broken = true; spawnSparks(b.x, b.y, b.color); }
                     }
 
-                    if (b.y + b.r > H) {
+                    if (b.y + ext.hy > H) {
                         if (Math.abs(b.vy) > 18 && b.type === 'gift') addCrack(b.x, H, Math.abs(b.vy) / 22);
-                        b.y = H - b.r; b.vy *= -0.55; b.vx *= 0.85; b.vAngle *= 0.7;
+                        b.y = H - ext.hy; b.vy *= -0.5; b.vx *= 0.84; b.vAngle *= 0.65;
                     }
-                    if (b.y - b.r < 0) {
+                    if (b.y - ext.hy < 0) {
                         if (Math.abs(b.vy) > 16 && b.type === 'gift') addCrack(b.x, 0, Math.abs(b.vy) / 22);
-                        b.y = b.r; b.vy *= -0.55;
+                        b.y = ext.hy; b.vy *= -0.5;
                     }
-                    if (b.x - b.r < 0) {
+                    if (b.x - ext.hx < 0) {
                         if (Math.abs(b.vx) > 18 && b.type === 'gift') addCrack(0, b.y, Math.abs(b.vx) / 22);
-                        b.x = b.r; b.vx *= -0.6;
+                        b.x = ext.hx; b.vx *= -0.6;
                     }
-                    if (b.x + b.r > W) {
+                    if (b.x + ext.hx > W) {
                         if (Math.abs(b.vx) > 18 && b.type === 'gift') addCrack(W, b.y, Math.abs(b.vx) / 22);
-                        b.x = W - b.r; b.vx *= -0.6;
+                        b.x = W - ext.hx; b.vx *= -0.6;
                     }
                 }
 
                 for (let j = i + 1; j < objects.length; j++) {
                     const o = objects[j];
                     if (b.pinned && o.pinned) continue;
-                    const dx = o.x - b.x, dy = o.y - b.y;
-                    const dist = Math.hypot(dx, dy), minD = b.r + o.r;
-                    if (dist < minD && dist > 0) {
+                    const hit = checkCollision(b, o);
+                    if (hit) {
                         b.pinned = false; o.pinned = false;
-                        const nx = dx / dist, ny = dy / dist, overlap = (minD - dist) / 2;
-                        b.x -= nx * overlap; b.y -= ny * overlap;
-                        o.x += nx * overlap; o.y += ny * overlap;
-                        const kx = b.vx - o.vx, ky = b.vy - o.vy, p = (nx * kx + ny * ky) * 0.75;
+                        const { nx, ny, overlap } = hit;
+                        b.x -= nx * (overlap / 2); b.y -= ny * (overlap / 2);
+                        o.x += nx * (overlap / 2); o.y += ny * (overlap / 2);
+                        const kx = b.vx - o.vx, ky = b.vy - o.vy, p = (nx * kx + ny * ky) * 0.72;
                         b.vx -= p * nx; b.vy -= p * ny;
                         o.vx += p * nx; o.vy += p * ny;
-                        b.vAngle += (Math.random() - 0.5) * 0.15;
-                        o.vAngle += (Math.random() - 0.5) * 0.15;
+                        b.vAngle += (Math.random() - 0.5) * 0.12;
+                        o.vAngle += (Math.random() - 0.5) * 0.12;
                     }
                 }
 
@@ -418,7 +454,9 @@
                 if (b.type === 'bulb') {
                     if (b.broken) {
                         gCtx.fillStyle = '#4a5568';
-                        gCtx.beginPath(); gCtx.ellipse(0, 0, 5, 7, 0, 0, Math.PI * 2); gCtx.fill();
+                        gCtx.beginPath();
+                        gCtx.ellipse(0, 0, 5, 7, 0, 0, Math.PI * 2);
+                        gCtx.fill();
                     } else {
                         const glow = 0.6 + 0.4 * Math.sin(t * 0.005 + b.phase);
                         gCtx.shadowColor = b.color;
@@ -437,28 +475,29 @@
                     gCtx.fillStyle = '#fff';
                     gCtx.fillText(b.char, 0, 0);
                 } else if (b.shape === 'circle') {
+                    const r = b.w / 2;
                     gCtx.fillStyle = b.ribbon;
-                    gCtx.fillRect(-7, -b.r - 6, 14, 8);
+                    gCtx.fillRect(-6, -r - 5, 12, 7);
                     gCtx.fillStyle = b.color;
                     gCtx.beginPath();
-                    gCtx.arc(0, 0, b.r, 0, Math.PI * 2);
+                    gCtx.arc(0, 0, r, 0, Math.PI * 2);
                     gCtx.fill();
                     gCtx.fillStyle = 'rgba(255,255,255,0.28)';
                     gCtx.beginPath();
-                    gCtx.arc(-b.r * 0.32, -b.r * 0.32, b.r * 0.25, 0, Math.PI * 2);
+                    gCtx.arc(-r * 0.32, -r * 0.32, r * 0.25, 0, Math.PI * 2);
                     gCtx.fill();
                 } else {
                     const hw = b.w / 2, hh = b.h / 2;
                     gCtx.fillStyle = b.color;
                     gCtx.beginPath();
-                    gCtx.roundRect(-hw, -hh, b.w, b.h, 12);
+                    gCtx.roundRect(-hw, -hh, b.w, b.h, 10);
                     gCtx.fill();
                     gCtx.fillStyle = b.ribbon;
-                    gCtx.fillRect(-hw, -6, b.w, 12);
-                    gCtx.fillRect(-6, -hh, 12, b.h);
+                    gCtx.fillRect(-hw, -5, b.w, 10);
+                    gCtx.fillRect(-5, -hh, 10, b.h);
                     gCtx.beginPath();
-                    gCtx.arc(-8, -hh - 4, 8, 0, Math.PI * 2);
-                    gCtx.arc(8, -hh - 4, 8, 0, Math.PI * 2);
+                    gCtx.arc(-7, -hh - 3, 7, 0, Math.PI * 2);
+                    gCtx.arc(7, -hh - 3, 7, 0, Math.PI * 2);
                     gCtx.fill();
                 }
                 gCtx.restore();
