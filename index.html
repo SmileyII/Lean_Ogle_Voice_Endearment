@@ -21,11 +21,13 @@
             font-size: 0.9rem; color: rgba(163, 194, 240, 0.7); pointer-events: none; z-index: 2;
         }
         .roast {
-            position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%) scale(0.9);
-            background: rgba(15, 22, 36, 0.82); border: 1px solid rgba(255, 77, 77, 0.5);
-            color: #ffb3b3; padding: 8px 16px; border-radius: 14px; font-size: 0.95rem;
-            pointer-events: none; z-index: 4; opacity: 0; transition: all 0.25s ease;
-            text-align: center; max-width: 85%;
+            position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%) scale(0.85);
+            background: rgba(12, 18, 30, 0.88); border: 1.5px solid rgba(255, 90, 90, 0.65);
+            color: #ffcccc; padding: 14px 22px; border-radius: 18px;
+            font-size: 1.3rem; font-weight: 700; line-height: 1.3;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            pointer-events: none; z-index: 5; opacity: 0; transition: all 0.25s ease;
+            text-align: center; width: 88%; max-width: 380px;
         }
         .roast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
         .controls {
@@ -59,8 +61,7 @@
     <canvas id="cracks"></canvas>
     <canvas id="game"></canvas>
     <div class="controls">
-        <button class="ctrl-btn" id="music-btn" onclick="toggleMusic()">🎵 Музыка: Выкл</button>
-        <button class="ctrl-btn" onclick="explodeAll()">💣 Бах!</button>
+        <button class="ctrl-btn" id="music-btn" onclick="toggleMusic()">🎵 Музыка: Вкл</button>
         <button class="ctrl-btn" onclick="location.reload()">🔄 Починить</button>
     </div>
     <div class="modal" id="modal">
@@ -79,7 +80,6 @@
             { text: 'Официальный купон на вкусный кофе и долгую прогулку в любое время в 2027 году ☕', img: '' }
         ];
 
-        // Черный юмор при погроме (можешь вписать сюда ваши шутки)
         const darkJokes = [
             'Праздник официально отменяется 🪓',
             'Минус стекло. Счет за ремонт уже в пути 💸',
@@ -101,17 +101,15 @@
             s: Math.random() + 0.5, d: Math.random() - 0.5
         }));
 
-        // Всплывающие шуточки
         let roastTimer = null;
         const roastEl = document.getElementById('roast');
         function showRoast(customText) {
             roastEl.textContent = customText || darkJokes[Math.floor(Math.random() * darkJokes.length)];
             roastEl.classList.add('show');
             clearTimeout(roastTimer);
-            roastTimer = setTimeout(() => roastEl.classList.remove('show'), 2200);
+            roastTimer = setTimeout(() => roastEl.classList.remove('show'), 2300);
         }
 
-        // --- АУДИО (Мягкий хруст + искра + музыкальная шкатулка Jingle Bells) ---
         let audioCtx = null;
         function initAudio() {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -154,15 +152,15 @@
                 osc.type = 'sawtooth';
                 osc.frequency.setValueAtTime(600, now);
                 osc.frequency.exponentialRampToValueAtTime(120, now + 0.09);
-                g.gain.setValueAtTime(0.06, now);
+                g.gain.setValueAtTime(0.05, now);
                 g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
                 osc.connect(g); g.connect(audioCtx.destination);
                 osc.start(now); osc.stop(now + 0.09);
             } catch (e) {}
         }
 
-        // Мелодия музыкальной шкатулки (Jingle Bells)
-        let musicPlaying = false, musicInterval = null, noteIdx = 0;
+        // Музыка включена сразу при старте (и подхватывается при первом касании экрана, если браузер ждал клик)
+        let musicEnabled = true, musicStarted = false, musicInterval = null, noteIdx = 0;
         const melody = [
             [659, 0.25], [659, 0.25], [659, 0.5], [659, 0.25], [659, 0.25], [659, 0.5],
             [659, 0.25], [784, 0.25], [523, 0.35], [587, 0.15], [659, 0.8], [0, 0.2],
@@ -170,44 +168,50 @@
             [659, 0.25], [587, 0.25], [587, 0.25], [659, 0.25], [587, 0.5], [784, 0.5]
         ];
 
-        function toggleMusic() {
+        function startMusicLoop() {
+            if (musicStarted || !musicEnabled) return;
             initAudio();
-            musicPlaying = !musicPlaying;
-            document.getElementById('music-btn').textContent = musicPlaying ? '🎵 Музыка: Вкл' : '🎵 Музыка: Выкл';
-            if (musicPlaying) {
-                const playNext = () => {
-                    if (!musicPlaying) return;
-                    const [freq, dur] = melody[noteIdx % melody.length];
-                    noteIdx++;
-                    if (freq > 0) {
-                        const now = audioCtx.currentTime;
-                        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
-                        osc.type = 'sine';
-                        osc.frequency.setValueAtTime(freq, now);
-                        g.gain.setValueAtTime(0.001, now);
-                        g.gain.linearRampToValueAtTime(0.045, now + 0.02);
-                        g.gain.exponentialRampToValueAtTime(0.0005, now + dur * 1.4);
-                        osc.connect(g);
-                        g.connect(audioCtx.destination);
-                        osc.start(now);
-                        osc.stop(now + dur * 1.4);
-                    }
-                    musicInterval = setTimeout(playNext, dur * 1000);
-                };
-                playNext();
-            } else {
-                clearTimeout(musicInterval);
-            }
+            if (audioCtx.state !== 'running') return;
+            musicStarted = true;
+            const playNext = () => {
+                if (!musicEnabled) { musicStarted = false; return; }
+                const [freq, dur] = melody[noteIdx % melody.length];
+                noteIdx++;
+                if (freq > 0) {
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now);
+                    g.gain.setValueAtTime(0.001, now);
+                    g.gain.linearRampToValueAtTime(0.04, now + 0.02);
+                    g.gain.exponentialRampToValueAtTime(0.0005, now + dur * 1.4);
+                    osc.connect(g); g.connect(audioCtx.destination);
+                    osc.start(now); osc.stop(now + dur * 1.4);
+                }
+                musicInterval = setTimeout(playNext, dur * 1000);
+            };
+            playNext();
         }
 
-        // Объёмные трещины
+        function toggleMusic() {
+            musicEnabled = !musicEnabled;
+            document.getElementById('music-btn').textContent = musicEnabled ? '🎵 Музыка: Вкл' : '🎵 Музыка: Выкл';
+            if (musicEnabled) {
+                startMusicLoop();
+            } else {
+                clearTimeout(musicInterval);
+                musicStarted = false;
+            }
+        }
+        startMusicLoop();
+        
         let lastCrackTime = 0;
         function addCrack(x, y, power = 1) {
             const now = performance.now();
             if (now - lastCrackTime < 360) return;
             lastCrackTime = now;
             playGlassSound(power);
-            if (Math.random() < 0.65) showRoast();
+            if (Math.random() < 0.7) showRoast();
 
             const rays = Math.floor(6 + power * 4), paths = [];
             for (let i = 0; i < rays; i++) {
@@ -240,7 +244,6 @@
             });
         }
 
-        // Частицы искр от разбитых лампочек
         const sparks = [];
         function spawnSparks(x, y, color) {
             playSparkSound();
@@ -294,22 +297,11 @@
             });
         });
 
-        // Кнопка «Бах!» — взрывная волна
-        function explodeAll() {
-            objects.forEach(o => {
-                o.pinned = false;
-                o.vx = (Math.random() - 0.5) * 24;
-                o.vy = -12 - Math.random() * 14;
-                o.vAngle = (Math.random() - 0.5) * 0.4;
-            });
-            addCrack(W / 2, H / 2, 1.3);
-            showRoast('Критическая ошибка Нового года 💥');
-        }
-
         let dragged = null, startX = 0, startY = 0, lastX = 0, lastY = 0;
         const getPos = e => { const t = e.touches ? e.touches[0] : e; return { x: t.clientX, y: t.clientY }; };
 
         function onDown(e) {
+            startMusicLoop();
             const p = getPos(e);
             for (let i = objects.length - 1; i >= 0; i--) {
                 const b = objects[i];
@@ -376,9 +368,11 @@
                     b.vx *= 0.99; b.vAngle *= 0.96;
 
                     const hitSpeed = Math.hypot(b.vx, b.vy);
-                    if (b.type === 'bulb' && !b.broken && hitSpeed > 11 && (b.y + b.r >= H || b.x - b.r <= 0 || b.x + b.r >= W)) {
-                        b.broken = true;
-                        spawnSparks(b.x, b.y, b.color);
+                    if (b.type === 'bulb' && !b.broken && hitSpeed > 13 && (b.y + b.r >= H || b.x - b.r <= 0 || b.x + b.r >= W)) {
+                        if (Math.random() < 0.35) {
+                            b.broken = true;
+                            spawnSparks(b.x, b.y, b.color);
+                        }
                     }
 
                     if (b.y + b.r > H) {
@@ -427,38 +421,64 @@
                         gCtx.beginPath(); gCtx.ellipse(0, 0, 5, 7, 0, 0, Math.PI * 2); gCtx.fill();
                     } else {
                         const glow = 0.6 + 0.4 * Math.sin(t * 0.005 + b.phase);
-                        gCtx.shadowColor = b.color; gCtx.shadowBlur = 14 * glow;
+                        gCtx.shadowColor = b.color;
+                        gCtx.shadowBlur = 14 * glow;
                         gCtx.fillStyle = b.color;
-                        gCtx.beginPath(); gCtx.ellipse(0, 0, 6, 9, 0, 0, Math.PI * 2); gCtx.fill();
+                        gCtx.beginPath();
+                        gCtx.ellipse(0, 0, 6, 9, 0, 0, Math.PI * 2);
+                        gCtx.fill();
                     }
                 } else if (b.type === 'letter') {
                     gCtx.font = `bold ${b.fontSize}px sans-serif`;
-                    gCtx.textAlign = 'center'; gCtx.textBaseline = 'middle';
-                    gCtx.shadowColor = 'rgba(255,255,255,0.4)'; gCtx.shadowBlur = 10;
+                    gCtx.textAlign = 'center';
+                    gCtx.textBaseline = 'middle';
+                    gCtx.shadowColor = 'rgba(255,255,255,0.4)';
+                    gCtx.shadowBlur = 10;
                     gCtx.fillStyle = '#fff';
                     gCtx.fillText(b.char, 0, 0);
                 } else if (b.shape === 'circle') {
-                    gCtx.fillStyle = b.ribbon; gCtx.fillRect(-7, -b.r - 6, 14, 8);
-                    gCtx.fillStyle = b.color; gCtx.beginPath(); gCtx.arc(0, 0, b.r, 0, Math.PI * 2); gCtx.fill();
-                    gCtx.fillStyle = 'rgba(255,255,255,0.28)'; gCtx.beginPath();
-                    gCtx.arc(-b.r * 0.32, -b.r * 0.32, b.r * 0.25, 0, Math.PI * 2); gCtx.fill();
+                    gCtx.fillStyle = b.ribbon;
+                    gCtx.fillRect(-7, -b.r - 6, 14, 8);
+                    gCtx.fillStyle = b.color;
+                    gCtx.beginPath();
+                    gCtx.arc(0, 0, b.r, 0, Math.PI * 2);
+                    gCtx.fill();
+                    gCtx.fillStyle = 'rgba(255,255,255,0.28)';
+                    gCtx.beginPath();
+                    gCtx.arc(-b.r * 0.32, -b.r * 0.32, b.r * 0.25, 0, Math.PI * 2);
+                    gCtx.fill();
                 } else {
                     const hw = b.w / 2, hh = b.h / 2;
-                    gCtx.fillStyle = b.color; gCtx.beginPath(); gCtx.roundRect(-hw, -hh, b.w, b.h, 12); gCtx.fill();
+                    gCtx.fillStyle = b.color;
+                    gCtx.beginPath();
+                    gCtx.roundRect(-hw, -hh, b.w, b.h, 12);
+                    gCtx.fill();
                     gCtx.fillStyle = b.ribbon;
-                    gCtx.fillRect(-hw, -6, b.w, 12); gCtx.fillRect(-6, -hh, 12, b.h);
-                    gCtx.beginPath(); gCtx.arc(-8, -hh - 4, 8, 0, Math.PI * 2); gCtx.arc(8, -hh - 4, 8, 0, Math.PI * 2); gCtx.fill();
+                    gCtx.fillRect(-hw, -6, b.w, 12);
+                    gCtx.fillRect(-6, -hh, 12, b.h);
+                    gCtx.beginPath();
+                    gCtx.arc(-8, -hh - 4, 8, 0, Math.PI * 2);
+                    gCtx.arc(8, -hh - 4, 8, 0, Math.PI * 2);
+                    gCtx.fill();
                 }
                 gCtx.restore();
             }
 
             for (let i = sparks.length - 1; i >= 0; i--) {
                 const sp = sparks[i];
-                sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.25; sp.life -= 0.04;
-                if (sp.life <= 0) { sparks.splice(i, 1); continue; }
+                sp.x += sp.vx;
+                sp.y += sp.vy;
+                sp.vy += 0.25;
+                sp.life -= 0.04;
+                if (sp.life <= 0) {
+                    sparks.splice(i, 1);
+                    continue;
+                }
                 gCtx.fillStyle = sp.color;
                 gCtx.globalAlpha = sp.life;
-                gCtx.beginPath(); gCtx.arc(sp.x, sp.y, 2.5, 0, Math.PI * 2); gCtx.fill();
+                gCtx.beginPath();
+                gCtx.arc(sp.x, sp.y, 2.5, 0, Math.PI * 2);
+                gCtx.fill();
                 gCtx.globalAlpha = 1;
             }
 
