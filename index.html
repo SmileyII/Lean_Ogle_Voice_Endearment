@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>С новым годом, моя любимая сталкерша! ❤️✨</title>
-    <!-- Подключаем физический движок Matter.js -->
     <script src="https://cloudflare.com"></script>
     <style>
         * {
@@ -21,10 +20,8 @@
             background: radial-gradient(circle at center, #1a2a44 0%, #090d16 100%);
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             color: #fff;
-            touch-action: none; /* Важно для корректного перетаскивания на телефоне */
+            touch-action: none;
         }
-
-        /* Гирлянда сверху */
         .garland {
             position: absolute;
             top: 0;
@@ -46,13 +43,10 @@
         .bulb:nth-child(4n+2) { background: #ffd11a; box-shadow: 0 0 15px #ffd11a; animation-delay: 0.4s; }
         .bulb:nth-child(4n+3) { background: #4dff88; box-shadow: 0 0 15px #4dff88; animation-delay: 0.8s; }
         .bulb:nth-child(4n+4) { background: #4da6ff; box-shadow: 0 0 15px #4da6ff; animation-delay: 1.2s; }
-
         @keyframes glow {
             0% { opacity: 0.4; transform: scale(0.9); }
             100% { opacity: 1; transform: scale(1.1); }
         }
-
-        /* Заголовок на фоне */
         .header-text {
             position: absolute;
             top: 12%;
@@ -71,8 +65,6 @@
             font-size: 0.95rem;
             color: #a3c2f0;
         }
-
-        /* Слой для снега и физики */
         #snow-canvas, #physics-canvas {
             position: absolute;
             top: 0;
@@ -82,8 +74,6 @@
         }
         #snow-canvas { z-index: 1; pointer-events: none; }
         #physics-canvas { z-index: 3; }
-
-        /* Всплывающее окно подарка */
         .modal-overlay {
             position: fixed;
             top: 0; left: 0; width: 100%; height: 100%;
@@ -144,20 +134,16 @@
 </head>
 <body>
 
-    <!-- Гирлянда -->
     <div class="garland" id="garland"></div>
 
-    <!-- Текст на фоне -->
     <div class="header-text">
         <h1>С новым годом, моя любимая сталкерша! ❤️✨</h1>
-        <p>Эти подарочки только для тебя</p>
+        <p>Бери подарочки, они все для тебя</p>
     </div>
 
-    <!-- Снег и физика -->
     <canvas id="snow-canvas"></canvas>
     <canvas id="physics-canvas"></canvas>
 
-    <!-- Окно с поздравлением/фото -->
     <div class="modal-overlay" id="modal">
         <div class="modal-card">
             <img id="modal-img" src="" alt="Наше фото">
@@ -167,17 +153,14 @@
     </div>
 
     <script>
-        // --- 1. НАСТРОЙКА ПОДАРКОВ (Твой контент здесь!) ---
-        // Чтобы добавить фото, загрузи его в репозиторий (например, photo1.jpg) и укажи имя в поле img
         const giftsData = [
-            { color: '#e63946', ribbon: '#ffd166', text: 'Ты самый светлый человек в моей жизни! Пусть 2027 год принесет кучу поводов для улыбок ✨', img: '' },
+            { color: '#e63946', ribbon: '#ffd166', text: 'Ты самый светлый человек в моей жизни! Пусть 2027 год принесет кучу поводов для улыбок ✨', img: 'cards.jpg' },
             { color: '#2a9d8f', ribbon: '#ffffff', text: 'Помнишь этот день? Один из лучших моментов уходящего года!', img: 'https://unsplash.com' },
             { color: '#457b9d', ribbon: '#ff9f1c', text: 'Желаю, чтобы в новом году сбылась твоя самая смелая мечта 🚀', img: '' },
             { color: '#f4a261', ribbon: '#e63946', text: 'Спасибо за каждый наш разговор, поддержку и смех до слез ❤️', img: '' },
             { color: '#8338ec', ribbon: '#ffbe0b', text: 'Официальный купон на вкусный кофе и долгую прогулку в любое время в 2027 году ☕', img: '' }
         ];
 
-        // --- 2. ГИРЛЯНДА ---
         const garland = document.getElementById('garland');
         const bulbCount = Math.floor(window.innerWidth / 28);
         for (let i = 0; i < bulbCount; i++) {
@@ -186,7 +169,6 @@
             garland.appendChild(bulb);
         }
 
-        // --- 3. ПАДАЮЩИЙ СНЕГ ---
         const snowCanvas = document.getElementById('snow-canvas');
         const sCtx = snowCanvas.getContext('2d');
         let width = snowCanvas.width = window.innerWidth;
@@ -218,7 +200,6 @@
         }
         drawSnow();
 
-        // --- 4. ФИЗИКА ПОДАРКОВ (Matter.js) ---
         const { Engine, Render, Runner, Bodies, Composite, Mouse, MouseConstraint, Events } = Matter;
         const engine = Engine.create();
         const physCanvas = document.getElementById('physics-canvas');
@@ -234,21 +215,18 @@
             }
         });
 
-        // Невидимые стены и пол
         const wallOptions = { isStatic: true, render: { visible: false } };
         const ground = Bodies.rectangle(width / 2, height + 30, width * 2, 60, wallOptions);
-        const leftWall = Bodies.rectangle(-30, height / 2, 60, height * 2, wallOptions);
-        const rightWall = Bodies.rectangle(width + 30, height / 2, 60, height * 2, wallOptions);
-        const ceiling = Bodies.rectangle(width / 2, -300, width * 2, 60, wallOptions);
-        Composite.add(engine.world, [ground, leftWall, rightWall, ceiling]);
+        const leftWall = Bodies.rectangle(-30, height / 2, 60, height * 4, wallOptions);
+        const rightWall = Bodies.rectangle(width + 30, height / 2, 60, height * 4, wallOptions);
+        Composite.add(engine.world, [ground, leftWall, rightWall]);
 
-        // Создаем подарки
         const giftBodies = giftsData.map((data, index) => {
             const size = width < 500 ? 68 : 85;
             const x = (width / (giftsData.length + 1)) * (index + 1);
-            const y = -100 - (index * 90);
+            const y = 60 + (index % 2) * 80;
             const body = Bodies.rectangle(x, y, size, size, {
-                restitution: 0.65, // Прыгучесть
+                restitution: 0.65,
                 friction: 0.3,
                 chamfer: { radius: 10 },
                 render: { fillStyle: data.color }
@@ -259,7 +237,6 @@
         });
         Composite.add(engine.world, giftBodies);
 
-        // Рисуем ленточки и бантики поверх коробок
         Events.on(render, 'afterRender', () => {
             const ctx = render.context;
             giftBodies.forEach(body => {
@@ -268,13 +245,9 @@
                 ctx.save();
                 ctx.translate(x, y);
                 ctx.rotate(body.angle);
-                
-                // Ленточки крест-накрест
-              ctx.fillStyle = body.giftInfo.ribbon;
-              ctx.fillRect(-size / 2, -6, size, 12);
-              ctx.fillRect(-6, -size / 2, 12, size);
-                
-                // Бантик сверху
+                ctx.fillStyle = body.giftInfo.ribbon;
+                ctx.fillRect(-size / 2, -6, size, 12);
+                ctx.fillRect(-6, -size / 2, 12, size);
                 ctx.beginPath();
                 ctx.arc(-8, -size / 2 - 4, 8, 0, Math.PI * 2);
                 ctx.arc(8, -size / 2 - 4, 8, 0, Math.PI * 2);
@@ -283,7 +256,6 @@
             });
         });
 
-        // Управление пальцем / мышью
         const mouse = Mouse.create(physCanvas);
         const mouseConstraint = MouseConstraint.create(engine, {
             mouse: mouse,
@@ -291,7 +263,6 @@
         });
         Composite.add(engine.world, mouseConstraint);
 
-        // Определяем: был ли это бросок или просто клик для открытия
         let startPos = { x: 0, y: 0 };
         let clickedBody = null;
 
@@ -304,16 +275,12 @@
             if (!clickedBody) return;
             const dx = e.mouse.position.x - startPos.x;
             const dy = e.mouse.position.y - startPos.y;
-            const distance = Math.hypot(dx, dy);
-
-            // Если сдвинули меньше чем на 10 пикселей — считаем за нажатие
-            if (distance < 10 && clickedBody.giftInfo) {
+            if (Math.hypot(dx, dy) < 10 && clickedBody.giftInfo) {
                 openModal(clickedBody.giftInfo);
             }
             clickedBody = null;
         });
 
-        // Модальное окно
         const modal = document.getElementById('modal');
         const modalImg = document.getElementById('modal-img');
         const modalText = document.getElementById('modal-text');
@@ -333,12 +300,10 @@
             modal.classList.remove('active');
         }
 
-        // Запуск
         Render.run(render);
         const runner = Runner.create();
         Runner.run(runner, engine);
 
-        // Адаптация при повороте экрана
         window.addEventListener('resize', () => {
             width = snowCanvas.width = render.canvas.width = window.innerWidth;
             height = snowCanvas.height = render.canvas.height = window.innerHeight;
@@ -348,4 +313,3 @@
     </script>
 </body>
 </html>
-                               
