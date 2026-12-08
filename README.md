@@ -1,1 +1,1 @@
-# Lean_Ogle_Voice_Endearment - LOVE
+# Lean_Ogle_Voice_Endearment
