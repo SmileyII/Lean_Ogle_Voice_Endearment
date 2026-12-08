@@ -490,14 +490,14 @@
                     const hw = b.w / 2, hh = b.h / 2;
                     gCtx.fillStyle = b.color;
                     gCtx.beginPath();
-                    gCtx.roundRect(-hw, -hh, b.w, b.h, 10);
+                    gCtx.roundRect(-hw, -hh, b.w, b.h, 8);
                     gCtx.fill();
                     gCtx.fillStyle = b.ribbon;
-                    gCtx.fillRect(-hw, -5, b.w, 10);
-                    gCtx.fillRect(-5, -hh, 10, b.h);
+                    gCtx.fillRect(-hw, -3.5, b.w, 7);
+                    gCtx.fillRect(-3.5, -hh, 7, b.h);
                     gCtx.beginPath();
-                    gCtx.arc(-7, -hh - 3, 7, 0, Math.PI * 2);
-                    gCtx.arc(7, -hh - 3, 7, 0, Math.PI * 2);
+                    gCtx.arc(-5, -hh - 2.5, 5, 0, Math.PI * 2);
+                    gCtx.arc(5, -hh - 2.5, 5, 0, Math.PI * 2);
                     gCtx.fill();
                 }
                 gCtx.restore();
