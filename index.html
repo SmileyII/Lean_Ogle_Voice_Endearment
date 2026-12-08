@@ -64,13 +64,24 @@
         </div>
     </div>
     <script>
-        // Формы (shape): 'square' (квадрат), 'wide' (широкий), 'tall' (высокий), 'circle' (елочный шар)
+        // Твои подарки: пиши только текст и (по желанию) имя файла картинки (.png / .jpg)
         const giftsData = [
-            { shape: 'square', color: '#e63946', ribbon: '#ffd166', text: 'Ты самый светлый человек в моей жизни! Пусть 2027 год принесет кучу поводов для улыбок ✨', img: '' },
-            { shape: 'wide', color: '#2a9d8f', ribbon: '#ffffff', text: 'Помнишь этот день? Один из лучших моментов уходящего года!', img: '' },
-            { shape: 'circle', color: '#457b9d', ribbon: '#ff9f1c', text: 'Желаю, чтобы в новом году сбылась твоя самая смелая мечта 🚀', img: '' },
-            { shape: 'tall', color: '#f4a261', ribbon: '#e63946', text: 'Спасибо за каждый наш разговор, поддержку и смех до слез ❤️', img: '' },
-            { shape: 'circle', color: '#8338ec', ribbon: '#ffbe0b', text: 'Официальный купон на вкусный кофе и долгую прогулку в любое время в 2027 году ☕', img: '' }
+            { text: 'Ты самый светлый человек в моей жизни! Пусть 2027 год принесет кучу поводов для улыбок ✨', img: 'fack.png' },
+            { text: 'Помнишь этот день? Один из лучших моментов уходящего года!', img: 'cards.png' },
+            { text: 'Желаю, чтобы в новом году сбылась твоя самая смелая мечта 🚀', img: '' },
+            { text: 'Спасибо за каждый наш разговор, поддержку и смех до слез ❤️', img: '' },
+            { text: 'Официальный купон на вкусный кофе и долгую прогулку в любое время в 2027 году ☕', img: '' }
+        ];
+
+        const shapes = ['square', 'wide', 'tall', 'circle'];
+        const palettes = [
+            { color: '#e63946', ribbon: '#ffd166' },
+            { color: '#2a9d8f', ribbon: '#ffffff' },
+            { color: '#457b9d', ribbon: '#ff9f1c' },
+            { color: '#f4a261', ribbon: '#e63946' },
+            { color: '#8338ec', ribbon: '#ffbe0b' },
+            { color: '#d62828', ribbon: '#fcbf49' },
+            { color: '#06d6a0', ribbon: '#118ab2' }
         ];
 
         const garland = document.getElementById('garland');
@@ -90,16 +101,18 @@
 
         const base = W < 500 ? 66 : 82;
         const boxes = giftsData.map((data, i) => {
+            const shape = shapes[Math.floor(Math.random() * shapes.length)];
+            const pal = palettes[Math.floor(Math.random() * palettes.length)];
             let w = base, h = base;
-            if (data.shape === 'wide') { w = base * 1.35; h = base * 0.78; }
-            if (data.shape === 'tall') { w = base * 0.76; h = base * 1.32; }
+            if (shape === 'wide') { w = base * 1.35; h = base * 0.78; }
+            if (shape === 'tall') { w = base * 0.76; h = base * 1.32; }
             const r = Math.max(w, h) * 0.48;
             return {
                 x: (W / (giftsData.length + 1)) * (i + 1),
                 y: 80 + (i % 2) * 70,
                 vx: (Math.random() - 0.5) * 4, vy: 0,
                 angle: (Math.random() - 0.5) * 0.4, vAngle: 0,
-                w, h, r, data
+                w, h, r, shape, color: pal.color, ribbon: pal.ribbon, data
             };
         });
 
@@ -168,10 +181,8 @@
                     b.angle += b.vAngle;
                     b.vx *= 0.99; b.vAngle *= 0.96;
 
-                    // Пол и верхний барьер (под гирляндой)
                     if (b.y + b.r > H) { b.y = H - b.r; b.vy *= -0.55; b.vx *= 0.85; b.vAngle *= 0.7; }
                     if (b.y - b.r < 32) { b.y = 32 + b.r; b.vy *= -0.55; }
-                    // Боковые стены
                     if (b.x - b.r < 0) { b.x = b.r; b.vx *= -0.6; }
                     if (b.x + b.r > W) { b.x = W - b.r; b.vx *= -0.6; }
 
@@ -193,27 +204,24 @@
                 gCtx.translate(b.x, b.y);
                 gCtx.rotate(b.angle);
 
-                if (b.data.shape === 'circle') {
-                    // Елочный шар
-                    gCtx.fillStyle = b.data.ribbon;
+                if (b.shape === 'circle') {
+                    gCtx.fillStyle = b.ribbon;
                     gCtx.fillRect(-7, -b.r - 6, 14, 8);
-                    gCtx.fillStyle = b.data.color;
+                    gCtx.fillStyle = b.color;
                     gCtx.beginPath();
                     gCtx.arc(0, 0, b.r, 0, Math.PI * 2);
                     gCtx.fill();
-                    // Блик на шаре
                     gCtx.fillStyle = 'rgba(255,255,255,0.28)';
                     gCtx.beginPath();
                     gCtx.arc(-b.r * 0.32, -b.r * 0.32, b.r * 0.25, 0, Math.PI * 2);
                     gCtx.fill();
                 } else {
-                    // Коробка (квадрат, широкая или высокая)
                     const hw = b.w / 2, hh = b.h / 2;
-                    gCtx.fillStyle = b.data.color;
+                    gCtx.fillStyle = b.color;
                     gCtx.beginPath();
                     gCtx.roundRect(-hw, -hh, b.w, b.h, 12);
                     gCtx.fill();
-                    gCtx.fillStyle = b.data.ribbon;
+                    gCtx.fillStyle = b.ribbon;
                     gCtx.fillRect(-hw, -6, b.w, 12);
                     gCtx.fillRect(-6, -hh, 12, b.h);
                     gCtx.beginPath();
