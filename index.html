@@ -502,28 +502,43 @@
         ];
 
         const base = Math.min(54, Math.floor((W - 60) / (giftsData.length * 1.45)));
+        const floorStart = H - 64; // Уровень пола над тулбаром
+        const createdGifts = [];
+
         giftsData.forEach((data, i) => {
-            const shape = shapes[Math.floor(Math.random() * shapes.length)];
+            // Нижний ряд (первые 3) делаем плоскими коробками, чтобы верхние устойчиво стояли на них
+            const isBottomRow = i < 3;
+            const pool = isBottomRow ? ['square', 'wide'] : shapes;
+            const shape = pool[Math.floor(Math.random() * pool.length)];
             const pal = palettes[Math.floor(Math.random() * palettes.length)];
+
             let w = base, h = base;
             if (shape === 'wide') { w = base * 1.32; h = base * 0.72; }
             if (shape === 'tall') { w = base * 0.72; h = base * 1.3; }
-            objects.push({
-                type: 'gift', x: (W / (giftsData.length + 1)) * (i + 1), y: H - 68 - h / 2,
+
+            let x, y;
+            if (isBottomRow) {
+                // Нижний ряд — плотно в центре экрана
+                const spacing = base * 1.38;
+                x = W / 2 + (i - 1) * spacing;
+                y = floorStart - h / 2;
+            } else {
+                // Второй этаж — ставим ровно поверх подарков нижнего ряда (между 0-1 и 1-2)
+                const leftBase = createdGifts[i - 3];
+                const rightBase = createdGifts[i - 2];
+                x = (leftBase.x + rightBase.x) / 2;
+                const supportTop = Math.min(leftBase.y - leftBase.h / 2, rightBase.y - rightBase.h / 2);
+                y = supportTop - h / 2;
+            }
+
+            const giftObj = {
+                type: 'gift', x, y,
                 vx: 0, vy: 0, angle: 0, vAngle: 0,
                 w, h, shape, color: pal.color, ribbon: pal.ribbon, pinned: false, data
-            });
+            };
+            createdGifts.push(giftObj);
+            objects.push(giftObj);
         });
-
-        const bulbColors = ['#ff4d4d', '#ffd11a', '#4dff88', '#4da6ff'];
-        const bulbCount = Math.floor(W / 36);
-        for (let i = 0; i < bulbCount; i++) {
-            objects.push({
-                type: 'bulb', x: (W / (bulbCount + 1)) * (i + 1), y: 14,
-                vx: 0, vy: 0, angle: 0, vAngle: 0, w: 11, h: 14, shape: 'circle',
-                color: bulbColors[i % 4], phase: i * 0.6, pinned: true, broken: false
-            });
-        }
 
         const title = 'С Новым 2027!';
         const fontSize = Math.min(26, Math.floor(W / 14));
