@@ -21,23 +21,37 @@
             font-size: 0.85rem; color: rgba(163, 194, 240, 0.7); pointer-events: none; z-index: 2; padding: 0 16px;
         }
         .roast {
-            position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%) scale(0.85);
+            position: absolute; top: 38%; left: 50%; transform: translate(-50%, -50%) scale(0.85);
             background: rgba(12, 18, 30, 0.88); border: 1.5px solid rgba(255, 90, 90, 0.65);
-            color: #ffcccc; padding: 14px 22px; border-radius: 18px;
-            font-size: 1.3rem; font-weight: 700; line-height: 1.3;
+            color: #ffcccc; padding: 12px 20px; border-radius: 18px;
+            font-size: 1.25rem; font-weight: 700; line-height: 1.3;
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
             pointer-events: none; z-index: 5; opacity: 0; transition: all 0.25s ease;
             text-align: center; width: 88%; max-width: 380px;
         }
         .roast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-        .controls {
-            position: fixed; top: 34px; right: 12px; z-index: 6;
+        .top-controls {
+            position: fixed; top: 32px; right: 12px; z-index: 6;
             display: flex; gap: 6px;
         }
         .ctrl-btn {
             background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.85); border: 1px solid rgba(255,255,255,0.2);
             padding: 5px 10px; border-radius: 10px; font-size: 0.75rem; backdrop-filter: blur(4px);
             cursor: pointer;
+        }
+        .toolbar {
+            position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 7;
+            display: flex; gap: 8px; background: rgba(12, 18, 30, 0.82);
+            padding: 6px 10px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.2);
+            backdrop-filter: blur(6px);
+        }
+        .tool-btn {
+            background: transparent; color: #fff; border: 1px solid transparent;
+            padding: 7px 11px; border-radius: 11px; font-size: 1.15rem; cursor: pointer;
+            transition: all 0.15s;
+        }
+        .tool-btn.active {
+            background: rgba(255, 77, 77, 0.3); border-color: #ff4d4d; transform: scale(1.08);
         }
         .modal {
             position: fixed; inset: 0; background: rgba(0,0,0,0.78); backdrop-filter: blur(5px);
@@ -55,14 +69,20 @@
     </style>
 </head>
 <body>
-    <div class="hint">Кидай подарки, бей лампочки и круши экран 💥</div>
+    <div class="hint" id="hint">Выбирай инструмент снизу и уничтожай Новый год 💥</div>
     <div class="roast" id="roast"></div>
     <canvas id="snow"></canvas>
     <canvas id="cracks"></canvas>
     <canvas id="game"></canvas>
-    <div class="controls">
+    <div class="top-controls">
         <button class="ctrl-btn" id="music-btn" onclick="toggleMusic()">🎵 Музыка: Вкл</button>
         <button class="ctrl-btn" onclick="location.reload()">🔄 Починить</button>
+    </div>
+    <div class="toolbar">
+        <button class="tool-btn active" data-tool="hand" onclick="setTool('hand', this)">🖐️</button>
+        <button class="tool-btn" data-tool="hammer" onclick="setTool('hammer', this)">🔨</button>
+        <button class="tool-btn" data-tool="fire" onclick="setTool('fire', this)">🔥</button>
+        <button class="tool-btn" data-tool="gun" onclick="setTool('gun', this)">🔫</button>
     </div>
     <div class="modal" id="modal">
         <div class="card">
@@ -87,7 +107,8 @@
             'Гирлянда не пережила этот год 💀',
             'Аккуратнее, там внутри вообще-то мои нервы',
             'Оливье в критической опасности!',
-            'Вот так мы и входим в 2027-й...'
+            'Вот так мы и входим в 2027-й...',
+            'Гарантия на 2027 год аннулирована'
         ];
 
         const snowC = document.getElementById('snow'), sCtx = snowC.getContext('2d');
@@ -95,6 +116,20 @@
         const gameC = document.getElementById('game'), gCtx = gameC.getContext('2d');
         let W = snowC.width = crackC.width = gameC.width = window.innerWidth;
         let H = snowC.height = crackC.height = gameC.height = window.innerHeight;
+
+        let currentTool = 'hand', isAsh = false;
+        function setTool(tool, btn) {
+            currentTool = tool;
+            document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            const hints = {
+                hand: 'Хватай и кидай подарки, или нажми чтобы открыть 🎁',
+                hammer: 'Бей молотком по экрану и подаркам! 🔨',
+                fire: 'Зажми палец и сожги всё дотла 🔥',
+                gun: 'Зажми палец для автоматной очереди 🔫'
+            };
+            document.getElementById('hint').textContent = hints[tool];
+        }
 
         const flakes = Array.from({ length: 75 }, () => ({
             x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2.5 + 1,
@@ -110,6 +145,7 @@
             roastTimer = setTimeout(() => roastEl.classList.remove('show'), 2300);
         }
 
+        // --- ЗВУКИ ---
         let audioCtx = null;
         function initAudio() {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -144,6 +180,21 @@
             } catch (e) {}
         }
 
+        function playGunSound() {
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(45, now + 0.07);
+                g.gain.setValueAtTime(0.07, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+                osc.connect(g); g.connect(audioCtx.destination);
+                osc.start(now); osc.stop(now + 0.07);
+            } catch (e) {}
+        }
+
         function playSparkSound() {
             try {
                 initAudio();
@@ -159,6 +210,7 @@
             } catch (e) {}
         }
 
+        // Музыкальная шкатулка
         let musicEnabled = true, musicStarted = false, musicInterval = null, noteIdx = 0;
         const melody = [
             [659, 0.25], [659, 0.25], [659, 0.5], [659, 0.25], [659, 0.25], [659, 0.5],
@@ -200,13 +252,14 @@
         }
         startMusicLoop();
 
+        // --- ЭФФЕКТЫ РАЗРУШЕНИЯ (Трещины, пули, копоть, частицы) ---
         let lastCrackTime = 0;
-        function addCrack(x, y, power = 1) {
+        function addCrack(x, y, power = 1, force = false) {
             const now = performance.now();
-            if (now - lastCrackTime < 360) return;
+            if (!force && now - lastCrackTime < 360) return;
             lastCrackTime = now;
             playGlassSound(power);
-            if (Math.random() < 0.7) showRoast();
+            if (Math.random() < 0.65) showRoast();
 
             const rays = Math.floor(6 + power * 4), paths = [];
             for (let i = 0; i < rays; i++) {
@@ -239,15 +292,70 @@
             });
         }
 
-        const sparks = [];
+        function addBulletHole(x, y) {
+            playGunSound();
+            // Черное пулевое отверстие + мелкие лучи вокруг
+            cCtx.fillStyle = '#04070d';
+            cCtx.beginPath(); cCtx.arc(x, y, 4.5, 0, Math.PI * 2); cCtx.fill();
+            cCtx.strokeStyle = 'rgba(220, 245, 255, 0.7)'; cCtx.lineWidth = 1.1;
+            for (let i = 0; i < 6; i++) {
+                const a = (Math.PI * 2 / 6) * i + Math.random() * 0.4;
+                cCtx.beginPath(); cCtx.moveTo(x + Math.cos(a) * 4, y + Math.sin(a) * 4);
+                cCtx.lineTo(x + Math.cos(a) * (10 + Math.random() * 10), y + Math.sin(a) * (10 + Math.random() * 10));
+                cCtx.stroke();
+            }
+            // Отдача по подаркам/буквам рядом с попаданием
+            objects.forEach(o => {
+                const dx = o.x - x, dy = o.y - y, d = Math.hypot(dx, dy);
+                if (d < 65) {
+                    o.pinned = false;
+                    o.vx += (dx / (d || 1)) * 10 + (Math.random() - 0.5) * 6;
+                    o.vy -= 7 + Math.random() * 5;
+                    o.vAngle += (Math.random() - 0.5) * 0.35;
+                }
+            });
+        }
+
+        const particles = [];
         function spawnSparks(x, y, color) {
             playSparkSound();
             for (let i = 0; i < 14; i++) {
                 const a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 5;
-                sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 2, life: 1, color });
+                particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 2, life: 1, color, size: 2.5 });
             }
         }
 
+        function applyFire(x, y) {
+            if (!isAsh) { isAsh = true; showRoast('Снегурочка не дошла, пошёл пепел 🔥'); }
+            // След копоти на стекле
+            const grad = cCtx.createRadialGradient(x, y, 2, x, y, 26);
+            grad.addColorStop(0, 'rgba(10, 10, 12, 0.22)');
+            grad.addColorStop(1, 'rgba(10, 10, 12, 0)');
+            cCtx.fillStyle = grad;
+            cCtx.beginPath(); cCtx.arc(x, y, 26, 0, Math.PI * 2); cCtx.fill();
+
+            // Языки пламени
+            for (let i = 0; i < 4; i++) {
+                const colors = ['#ff4d00', '#ff9e00', '#ffd000'];
+                particles.push({
+                    x: x + (Math.random() - 0.5) * 14, y: y + (Math.random() - 0.5) * 14,
+                    vx: (Math.random() - 0.5) * 2.5, vy: -2.5 - Math.random() * 3,
+                    life: 0.85, color: colors[i % 3], size: 5 + Math.random() * 4, isFire: true
+                });
+            }
+            // Поджариваем и подбрасываем объекты рядом с огнем
+            objects.forEach(o => {
+                const d = Math.hypot(o.x - x, o.y - y);
+                if (d < 55) {
+                    o.pinned = false;
+                    o.vy -= 1.6;
+                    o.vx += (o.x - x) * 0.08;
+                    o.vAngle += (Math.random() - 0.5) * 0.08;
+                }
+            });
+        }
+
+        // --- ОБЪЕКТЫ И ФИЗИКА ---
         const objects = [];
         const shapes = ['square', 'wide', 'tall', 'circle'];
         const palettes = [
@@ -264,7 +372,7 @@
             if (shape === 'wide') { w = base * 1.32; h = base * 0.72; }
             if (shape === 'tall') { w = base * 0.72; h = base * 1.3; }
             objects.push({
-                type: 'gift', x: (W / (giftsData.length + 1)) * (i + 1), y: H - h / 2,
+                type: 'gift', x: (W / (giftsData.length + 1)) * (i + 1), y: H - 68 - h / 2,
                 vx: 0, vy: 0, angle: 0, vAngle: 0,
                 w, h, shape, color: pal.color, ribbon: pal.ribbon, pinned: false, data
             });
@@ -333,18 +441,39 @@
             return { nx: bestAxis.x * dir, ny: bestAxis.y * dir, overlap: minOverlap };
         }
 
-        let dragged = null, startX = 0, startY = 0, lastX = 0, lastY = 0;
+        // --- УПРАВЛЕНИЕ ИНСТРУМЕНТАМИ ---
+        let dragged = null, pointerDown = false, pointerPos = { x: 0, y: 0 };
+        let startX = 0, startY = 0, lastX = 0, lastY = 0, lastShotTime = 0;
         const getPos = e => { const t = e.touches ? e.touches[0] : e; return { x: t.clientX, y: t.clientY }; };
 
         function onDown(e) {
             startMusicLoop();
             const p = getPos(e);
+            pointerDown = true; pointerPos = p;
+
+            if (currentTool === 'hammer') {
+                addCrack(p.x, p.y, 1.35, true);
+                objects.forEach(o => {
+                    const dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy);
+                    if (d < 110) {
+                        o.pinned = false;
+                        o.vx += (dx / (d || 1)) * 14;
+                        o.vy -= 10 + Math.random() * 6;
+                        o.vAngle += (Math.random() - 0.5) * 0.4;
+                    }
+                });
+                return;
+            }
+            if (currentTool === 'fire') { applyFire(p.x, p.y); return; }
+            if (currentTool === 'gun') { addBulletHole(p.x, p.y); lastShotTime = performance.now(); return; }
+
+            // Режим руки
             for (let i = objects.length - 1; i >= 0; i--) {
                 const b = objects[i];
                 const dx = p.x - b.x, dy = p.y - b.y;
                 const ca = Math.cos(-b.angle), sa = Math.sin(-b.angle);
                 const lx = dx * ca - dy * sa, ly = dx * sa + dy * ca;
-                if (Math.abs(lx) <= b.w * 0.62 && Math.abs(ly) <= b.h * 0.62) {
+                if (Math.abs(lx) <= b.w * 0.65 && Math.abs(ly) <= b.h * 0.65) {
                     b.pinned = false;
                     dragged = b; startX = lastX = p.x; startY = lastY = p.y;
                     b.vx = b.vy = b.vAngle = 0;
@@ -354,8 +483,11 @@
         }
 
         function onMove(e) {
-            if (!dragged) return;
+            if (!pointerDown) return;
             const p = getPos(e);
+            pointerPos = p;
+            if (currentTool === 'fire') { applyFire(p.x, p.y); return; }
+            if (currentTool !== 'hand' || !dragged) return;
             dragged.vx = (p.x - lastX) * 0.75;
             dragged.vy = (p.y - lastY) * 0.75;
             dragged.x = p.x; dragged.y = p.y;
@@ -363,6 +495,7 @@
         }
 
         function onUp() {
+            pointerDown = false;
             if (!dragged) return;
             if (dragged.type === 'gift' && Math.hypot(lastX - startX, lastY - startY) < 10) {
                 document.getElementById('m-text').textContent = dragged.data.text;
@@ -383,9 +516,18 @@
         window.addEventListener('touchmove', onMove, { passive: true });
         window.addEventListener('touchend', onUp);
 
+        const floorY = H - 64; // Пол чуть выше панели инструментов
+
         function loop(t) {
+            // Автоматическая стрельба пулеметом при зажатии пальца
+            if (pointerDown && currentTool === 'gun' && t - lastShotTime > 110) {
+                lastShotTime = t;
+                addBulletHole(pointerPos.x + (Math.random() - 0.5) * 14, pointerPos.y + (Math.random() - 0.5) * 14);
+            }
+            if (pointerDown && currentTool === 'fire') applyFire(pointerPos.x, pointerPos.y);
+
             sCtx.clearRect(0, 0, W, H);
-            sCtx.fillStyle = 'rgba(255,255,255,0.8)';
+            sCtx.fillStyle = isAsh ? 'rgba(180, 180, 190, 0.65)' : 'rgba(255,255,255,0.8)';
             sCtx.beginPath();
             for (let f of flakes) {
                 sCtx.moveTo(f.x, f.y); sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
@@ -398,7 +540,6 @@
             gCtx.strokeStyle = 'rgba(255,255,255,0.2)';
             gCtx.beginPath(); gCtx.moveTo(0, 8); gCtx.lineTo(W, 8); gCtx.stroke();
 
-            // 1. Движение и границы экрана
             for (let i = 0; i < objects.length; i++) {
                 const b = objects[i];
                 if (!b.pinned && b !== dragged) {
@@ -409,170 +550,135 @@
 
                     const ext = getExtents(b);
                     const hitSpeed = Math.hypot(b.vx, b.vy);
-                    if (b.type === 'bulb' && !b.broken && hitSpeed > 13 && (b.y + ext.hy >= H || b.x - ext.hx <= 0 || b.x + ext.hx >= W)) {
+                    if (b.type === 'bulb' && !b.broken && hitSpeed > 13 && (b.y + ext.hy >= floorY || b.x - ext.hx <= 0 || b.x + ext.hx >= W)) {
                         if (Math.random() < 0.35) { b.broken = true; spawnSparks(b.x, b.y, b.color); }
                     }
 
-                    // Пол с высоким трением и выравниванием коробок на грань
-                    if (b.y + ext.hy >= H) {
-                        if (Math.abs(b.vy) > 18 && b.type === 'gift') addCrack(b.x, H, Math.abs(b.vy) / 22);
-                        b.y = H - ext.hy;
+                    if (b.y + ext.hy >= floorY) {
+                        if (Math.abs(b.vy) > 18 && b.type === 'gift') addCrack(b.x, floorY, Math.abs(b.vy) / 22);
+                        b.y = floorY - ext.hy;
                         b.vy = Math.abs(b.vy) > 2.2 ? -b.vy * 0.35 : 0;
-                        b.vx *= 0.72;
-                        b.vAngle *= 0.5;
+                        b.vx *= 0.72; b.vAngle *= 0.5;
                         if (b.shape !== 'circle' && Math.abs(b.vAngle) < 0.05) {
-                            const snap = Math.round(b.angle / (Math.PI / 2)) * (Math.PI / 2);
-                            b.angle += (snap - b.angle) * 0.25;
-                        }
-                    }
-                    if (b.y - ext.hy < 0) {
-                        if (Math.abs(b.vy) > 16 && b.type === 'gift') addCrack(b.x, 0, Math.abs(b.vy) / 22);
-                        b.y = ext.hy; b.vy *= -0.45;
-                    }
-                    if (b.x - ext.hx < 0) {
-                        if (Math.abs(b.vx) > 18 && b.type === 'gift') addCrack(0, b.y, Math.abs(b.vx) / 22);
-                        b.x = ext.hx; b.vx *= -0.55;
-                    }
-                    if (b.x + ext.hx > W) {
-                        if (Math.abs(b.vx) > 18 && b.type === 'gift') addCrack(W, b.y, Math.abs(b.vx) / 22);
-                        b.x = W - ext.hx; b.vx *= -0.55;
+                            
+                        const snap = Math.round(b.angle / (Math.PI / 2)) * (Math.PI / 2);
+                        b.angle += (snap - b.angle) * 0.25;
                     }
                 }
-            }
-
-            // 2. Столкновения в 3 прохода с трением (чтобы можно было строить башню друг на друга!)
-            for (let iter = 0; iter < 3; iter++) {
-                for (let i = 0; i < objects.length; i++) {
-                    const b = objects[i];
-                    for (let j = i + 1; j < objects.length; j++) {
-                        const o = objects[j];
-                        if (b.pinned && o.pinned) continue;
-                        const hit = checkCollision(b, o);
-                        if (!hit) continue;
-
-                        b.pinned = false; o.pinned = false;
-                        const { nx, ny, overlap } = hit;
-
-                        // Если один из объектов держат пальцем — двигаем только второй
-                        if (b === dragged) { o.x += nx * overlap; o.y += ny * overlap; }
-                        else if (o === dragged) { b.x -= nx * overlap; b.y -= ny * overlap; }
-                        else {
-                            b.x -= nx * (overlap * 0.5); b.y -= ny * (overlap * 0.5);
-                            o.x += nx * (overlap * 0.5); o.y += ny * (overlap * 0.5);
-                        }
-
-                        if (iter === 0) {
-                            const kx = b.vx - o.vx, ky = b.vy - o.vy;
-                            const velAlongNormal = nx * kx + ny * ky;
-                            if (velAlongNormal > 0) {
-                                const bounce = velAlongNormal > 2.5 ? 0.35 : 0;
-                                const p = velAlongNormal * (1 + bounce) * 0.5;
-                                if (b !== dragged) { b.vx -= p * nx; b.vy -= p * ny; }
-                                if (o !== dragged) { o.vx += p * nx; o.vy += p * ny; }
-                            }
-
-                            // Сильное трение по касательной (не даёт коробкам соскальзывать друг с друга)
-                            const tx = -ny, ty = nx;
-                            const vt = (b.vx - o.vx) * tx + (b.vy - o.vy) * ty;
-                            const frictionImpulse = vt * 0.38;
-                            if (b !== dragged) { b.vx -= frictionImpulse * tx; b.vy -= frictionImpulse * ty; }
-                            if (o !== dragged) { o.vx += frictionImpulse * tx; o.vy += frictionImpulse * ty; }
-
-                            // Выравниваем коробки, когда одна стоит сверху на другой
-                            if (Math.abs(ny) > 0.75) {
-                                [b, o].forEach(box => {
-                                    if (box !== dragged && box.shape !== 'circle') {
-                                        box.vAngle *= 0.4;
-                                        const snap = Math.round(box.angle / (Math.PI / 2)) * (Math.PI / 2);
-                                        box.angle += (snap - box.angle) * 0.25;
-                                    }
-                                });
-                            }
-                        }
-                    }
+                if (b.y - ext.hy < 0) {
+                    if (Math.abs(b.vy) > 16 && b.type === 'gift') addCrack(b.x, 0, Math.abs(b.vy) / 22);
+                    b.y = ext.hy; b.vy *= -0.45;
+                }
+                if (b.x - ext.hx < 0) {
+                    if (Math.abs(b.vx) > 18 && b.type === 'gift') addCrack(0, b.y, Math.abs(b.vx) / 22);
+                    b.x = ext.hx; b.vx *= -0.55;
+                }
+                if (b.x + ext.hx > W) {
+                    if (Math.abs(b.vx) > 18 && b.type === 'gift') addCrack(W, b.y, Math.abs(b.vx) / 22);
+                    b.x = W - ext.hx; b.vx *= -0.55;
                 }
             }
+        }
 
-            // 3. Отрисовка всех объектов
+        for (let iter = 0; iter < 3; iter++) {
             for (let i = 0; i < objects.length; i++) {
                 const b = objects[i];
-                gCtx.save();
-                gCtx.translate(b.x, b.y);
-                gCtx.rotate(b.angle);
+                for (let j = i + 1; j < objects.length; j++) {
+                    const o = objects[j];
+                    if (b.pinned && o.pinned) continue;
+                    const hit = checkCollision(b, o);
+                    if (!hit) continue;
 
-                if (b.type === 'bulb') {
-                    if (b.broken) {
-                        gCtx.fillStyle = '#4a5568';
-                        gCtx.beginPath();
-                        gCtx.ellipse(0, 0, 5, 7, 0, 0, Math.PI * 2);
-                        gCtx.fill();
-                    } else {
-                        const glow = 0.6 + 0.4 * Math.sin(t * 0.005 + b.phase);
-                        gCtx.shadowColor = b.color;
-                        gCtx.shadowBlur = 14 * glow;
-                        gCtx.fillStyle = b.color;
-                        gCtx.beginPath();
-                        gCtx.ellipse(0, 0, 6, 9, 0, 0, Math.PI * 2);
-                        gCtx.fill();
+                    b.pinned = false; o.pinned = false;
+                    const { nx, ny, overlap } = hit;
+                    if (b === dragged) { o.x += nx * overlap; o.y += ny * overlap; }
+                    else if (o === dragged) { b.x -= nx * overlap; b.y -= ny * overlap; }
+                    else {
+                        b.x -= nx * (overlap * 0.5); b.y -= ny * (overlap * 0.5);
+                        o.x += nx * (overlap * 0.5); o.y += ny * (overlap * 0.5);
                     }
-                } else if (b.type === 'letter') {
-                    gCtx.font = `bold ${b.fontSize}px sans-serif`;
-                    gCtx.textAlign = 'center';
-                    gCtx.textBaseline = 'middle';
-                    gCtx.shadowColor = 'rgba(255,255,255,0.4)';
-                    gCtx.shadowBlur = 10;
-                    gCtx.fillStyle = '#fff';
-                    gCtx.fillText(b.char, 0, 0);
-                } else if (b.shape === 'circle') {
-                    const r = b.w / 2;
-                    gCtx.fillStyle = b.ribbon;
-                    gCtx.fillRect(-5, -r - 4, 10, 6);
-                    gCtx.fillStyle = b.color;
-                    gCtx.beginPath();
-                    gCtx.arc(0, 0, r, 0, Math.PI * 2);
-                    gCtx.fill();
-                    gCtx.fillStyle = 'rgba(255,255,255,0.28)';
-                    gCtx.beginPath();
-                    gCtx.arc(-r * 0.32, -r * 0.32, r * 0.25, 0, Math.PI * 2);
-                    gCtx.fill();
-                } else {
-                    const hw = b.w / 2, hh = b.h / 2;
-                    gCtx.fillStyle = b.color;
-                    gCtx.beginPath();
-                    gCtx.roundRect(-hw, -hh, b.w, b.h, 8);
-                    gCtx.fill();
-                    gCtx.fillStyle = b.ribbon;
-                    gCtx.fillRect(-hw, -3.5, b.w, 7);
-                    gCtx.fillRect(-3.5, -hh, 7, b.h);
-                    gCtx.beginPath();
-                    gCtx.arc(-5, -hh - 2.5, 5, 0, Math.PI * 2);
-                    gCtx.arc(5, -hh - 2.5, 5, 0, Math.PI * 2);
-                    gCtx.fill();
-                }
-                gCtx.restore();
-            }
 
-            for (let i = sparks.length - 1; i >= 0; i--) {
-                const sp = sparks[i];
-                sp.x += sp.vx;
-                sp.y += sp.vy;
-                sp.vy += 0.25;
-                sp.life -= 0.04;
-                if (sp.life <= 0) {
-                    sparks.splice(i, 1);
-                    continue;
-                }
-                gCtx.fillStyle = sp.color;
-                gCtx.globalAlpha = sp.life;
-                gCtx.beginPath();
-                gCtx.arc(sp.x, sp.y, 2.5, 0, Math.PI * 2);
-                gCtx.fill();
-                gCtx.globalAlpha = 1;
-            }
+                    if (iter === 0) {
+                        const kx = b.vx - o.vx, ky = b.vy - o.vy;
+                        const velAlongNormal = nx * kx + ny * ky;
+                        if (velAlongNormal > 0) {
+                            const bounce = velAlongNormal > 2.5 ? 0.35 : 0;
+                            const p = velAlongNormal * (1 + bounce) * 0.5;
+                            if (b !== dragged) { b.vx -= p * nx; b.vy -= p * ny; }
+                            if (o !== dragged) { o.vx += p * nx; o.vy += p * ny; }
+                        }
+                        const tx = -ny, ty = nx;
+                        const vt = (b.vx - o.vx) * tx + (b.vy - o.vy) * ty;
+                        const frictionImpulse = vt * 0.38;
+                        if (b !== dragged) { b.vx -= frictionImpulse * tx; b.vy -= frictionImpulse * ty; }
+                        if (o !== dragged) { o.vx += frictionImpulse * tx; o.vy += frictionImpulse * ty; }
 
-            requestAnimationFrame(loop);
+                        if (Math.abs(ny) > 0.75) {
+                            [b, o].forEach(box => {
+                                if (box !== dragged && box.shape !== 'circle') {
+                                    box.vAngle *= 0.4;
+                                    const snap = Math.round(box.angle / (Math.PI / 2)) * (Math.PI / 2);
+                                    box.angle += (snap - box.angle) * 0.25;
+                                }
+                            });
+                        }
+                    }
+                }
+            }
         }
+
+        for (let i = 0; i < objects.length; i++) {
+            const b = objects[i];
+            gCtx.save();
+            gCtx.translate(b.x, b.y);
+            gCtx.rotate(b.angle);
+
+            if (b.type === 'bulb') {
+                if (b.broken) {
+                    gCtx.fillStyle = '#4a5568';
+                    gCtx.beginPath(); gCtx.ellipse(0, 0, 5, 7, 0, 0, Math.PI * 2); gCtx.fill();
+                } else {
+                    const glow = 0.6 + 0.4 * Math.sin(t * 0.005 + b.phase);
+                    gCtx.shadowColor = b.color; gCtx.shadowBlur = 14 * glow;
+                    gCtx.fillStyle = b.color;
+                    gCtx.beginPath(); gCtx.ellipse(0, 0, 6, 9, 0, 0, Math.PI * 2); gCtx.fill();
+                }
+            } else if (b.type === 'letter') {
+                gCtx.font = `bold ${b.fontSize}px sans-serif`;
+                gCtx.textAlign = 'center'; gCtx.textBaseline = 'middle';
+                gCtx.shadowColor = 'rgba(255,255,255,0.4)'; gCtx.shadowBlur = 10;
+                gCtx.fillStyle = '#fff';
+                gCtx.fillText(b.char, 0, 0);
+            } else if (b.shape === 'circle') {
+                const r = b.w / 2;
+                gCtx.fillStyle = b.ribbon; gCtx.fillRect(-5, -r - 4, 10, 6);
+                gCtx.fillStyle = b.color; gCtx.beginPath(); gCtx.arc(0, 0, r, 0, Math.PI * 2); gCtx.fill();
+                gCtx.fillStyle = 'rgba(255,255,255,0.28)'; gCtx.beginPath();
+                gCtx.arc(-r * 0.32, -r * 0.32, r * 0.25, 0, Math.PI * 2); gCtx.fill();
+            } else {
+                const hw = b.w / 2, hh = b.h / 2;
+                gCtx.fillStyle = b.color; gCtx.beginPath(); gCtx.roundRect(-hw, -hh, b.w, b.h, 8); gCtx.fill();
+                gCtx.fillStyle = b.ribbon;
+                gCtx.fillRect(-hw, -3.5, b.w, 7); gCtx.fillRect(-3.5, -hh, 7, b.h);
+                gCtx.beginPath(); gCtx.arc(-5, -hh - 2.5, 5, 0, Math.PI * 2); gCtx.arc(5, -hh - 2.5, 5, 0, Math.PI * 2); gCtx.fill();
+            }
+            gCtx.restore();
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const sp = particles[i];
+            sp.x += sp.vx; sp.y += sp.vy;
+            if (!sp.isFire) sp.vy += 0.25;
+            sp.life -= sp.isFire ? 0.05 : 0.04;
+            if (sp.life <= 0) { particles.splice(i, 1); continue; }
+            gCtx.fillStyle = sp.color; gCtx.globalAlpha = sp.life;
+            gCtx.beginPath(); gCtx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2); gCtx.fill();
+            gCtx.globalAlpha = 1;
+        }
+
         requestAnimationFrame(loop);
-    </script>
+    }
+    requestAnimationFrame(loop);
+</script>
 </body>
 </html>
