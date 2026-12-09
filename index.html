@@ -540,6 +540,16 @@
             objects.push(giftObj);
         });
 
+        const bulbColors = ['#ff4d4d', '#ffd11a', '#4dff88', '#4da6ff'];
+        const bulbCount = Math.floor(W / 36);
+        for (let i = 0; i < bulbCount; i++) {
+            objects.push({
+                type: 'bulb', x: (W / (bulbCount + 1)) * (i + 1), y: 14,
+                vx: 0, vy: 0, angle: 0, vAngle: 0, w: 11, h: 14, shape: 'circle',
+                color: bulbColors[i % 4], phase: i * 0.6, pinned: true, broken: false
+            });
+        }
+
         const title = 'С Новым 2027!';
         const fontSize = Math.min(26, Math.floor(W / 14));
         const stepX = fontSize * 0.65;
@@ -552,7 +562,7 @@
                 shape: 'square', fontSize, pinned: true
             });
         });
-
+        
         function getExtents(b) {
             if (b.shape === 'circle') { const r = b.w / 2; return { hx: r, hy: r }; }
             const c = Math.abs(Math.cos(b.angle)), s = Math.abs(Math.sin(b.angle));
