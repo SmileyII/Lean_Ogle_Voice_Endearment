@@ -533,7 +533,7 @@
             { color: '#8338ec', ribbon: '#ffbe0b' }
         ];
 
-        const base = Math.min(54, Math.floor((W - 60) / (giftsData.length * 1.45)));
+        const base = Math.min(82, Math.max(66, Math.floor(W / 5.4)));
         const floorStart = H - 64; // Уровень пола над тулбаром
         const createdGifts = [];
 
@@ -938,7 +938,7 @@
                 } else if (b.shape === 'circle') {
                     const r = b.w / 2;
                     gCtx.fillStyle = b.ribbon;
-                    gCtx.fillRect(-5, -r - 4, 10, 6);
+                    gCtx.fillRect(-6, -r - 5, 12, 7);
                     gCtx.fillStyle = b.color;
                     gCtx.beginPath();
                     gCtx.arc(0, 0, r, 0, Math.PI * 2);
@@ -951,14 +951,14 @@
                     const hw = b.w / 2, hh = b.h / 2;
                     gCtx.fillStyle = b.color;
                     gCtx.beginPath();
-                    gCtx.roundRect(-hw, -hh, b.w, b.h, 8);
+                    gCtx.roundRect(-hw, -hh, b.w, b.h, 10);
                     gCtx.fill();
                     gCtx.fillStyle = b.ribbon;
-                    gCtx.fillRect(-hw, -3.5, b.w, 7);
-                    gCtx.fillRect(-3.5, -hh, 7, b.h);
+                    gCtx.fillRect(-hw, -5, b.w, 10);
+                    gCtx.fillRect(-5, -hh, 10, b.h);
                     gCtx.beginPath();
-                    gCtx.arc(-5, -hh - 2.5, 5, 0, Math.PI * 2);
-                    gCtx.arc(5, -hh - 2.5, 5, 0, Math.PI * 2);
+                    gCtx.arc(-7, -hh - 3, 7, 0, Math.PI * 2);
+                    gCtx.arc(7, -hh - 3, 7, 0, Math.PI * 2);
                     gCtx.fill();
                 }
                 gCtx.restore();
