@@ -533,29 +533,26 @@
             { color: '#8338ec', ribbon: '#ffbe0b' }
         ];
 
-        const base = Math.min(82, Math.max(66, Math.floor(W / 5.4)));
-        const floorStart = H - 64; // Уровень пола над тулбаром
+        const base = Math.max(88, Math.min(108, Math.floor(W / 4.2)));
+        const floorStart = H - 64;
         const createdGifts = [];
 
         giftsData.forEach((data, i) => {
-            // Нижний ряд (первые 3) делаем плоскими коробками, чтобы верхние устойчиво стояли на них
             const isBottomRow = i < 3;
             const pool = isBottomRow ? ['square', 'wide'] : shapes;
             const shape = pool[Math.floor(Math.random() * pool.length)];
             const pal = palettes[Math.floor(Math.random() * palettes.length)];
 
             let w = base, h = base;
-            if (shape === 'wide') { w = base * 1.32; h = base * 0.72; }
-            if (shape === 'tall') { w = base * 0.72; h = base * 1.3; }
+            if (shape === 'wide') { w = Math.round(base * 1.25); h = Math.round(base * 0.75); }
+            if (shape === 'tall') { w = Math.round(base * 0.76); h = Math.round(base * 1.25); }
 
             let x, y;
             if (isBottomRow) {
-                // Нижний ряд — плотно в центре экрана
-                const spacing = base * 1.38;
+                const spacing = base * 1.28;
                 x = W / 2 + (i - 1) * spacing;
                 y = floorStart - h / 2;
             } else {
-                // Второй этаж — ставим ровно поверх подарков нижнего ряда (между 0-1 и 1-2)
                 const leftBase = createdGifts[i - 3];
                 const rightBase = createdGifts[i - 2];
                 x = (leftBase.x + rightBase.x) / 2;
