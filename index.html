@@ -534,10 +534,9 @@
         ];
 
         const floorStart = H - 64;
-        const cols = W < 500 ? 7 : 12; // 7 коробок в ряд на телефоне, 12 на компьютере
+        const cols = W < 500 ? 7 : 12;
         const base = Math.max(36, Math.min(54, Math.floor((W - 24) / (cols * 1.18))));
 
-        // Делим все подарки на горизонтальные ряды
         const layers = [];
         for (let i = 0; i < giftsData.length; i += cols) {
             layers.push(giftsData.slice(i, i + cols));
@@ -546,7 +545,6 @@
         let currentBottomY = floorStart;
         layers.forEach((layerItems, layerIndex) => {
             const isTopLayer = layerIndex === layers.length - 1;
-            // Нижние слои делаем плоскими коробками, а на верхний слой добавляем и круглые шары
             const pool = isTopLayer ? ['square', 'wide', 'circle'] : ['square', 'wide'];
             let maxLayerH = 0;
 
@@ -560,14 +558,13 @@
             });
 
             const stepX = (W - 28) / cols;
-            // Сдвигаем нечётные ряды на пол-коробки (как кирпичная кладка), чтобы кучка стояла монолитно
             const rowOffset = (layerIndex % 2) * (stepX * 0.35);
             const rowWidth = (prepared.length - 1) * stepX;
             const startX = W / 2 - rowWidth / 2 + rowOffset * 0.3;
 
             prepared.forEach((item, colIndex) => {
                 const x = Math.max(item.w / 2 + 6, Math.min(W - item.w / 2 - 6, startX + colIndex * stepX));
-                const y = currentBottomY - item.h / 2 - 2; // Микрозазор 2px, чтобы ничего не отстреливало вверх
+                const y = currentBottomY - item.h / 2 - 2;
                 objects.push({
                     type: 'gift', x, y,
                     vx: 0, vy: 0, angle: 0, vAngle: 0,
@@ -577,15 +574,6 @@
             });
 
             currentBottomY -= (maxLayerH + 3);
-        });
-
-            const giftObj = {
-                type: 'gift', x, y,
-                vx: 0, vy: 0, angle: 0, vAngle: 0,
-                w, h, shape, color: pal.color, ribbon: pal.ribbon, pinned: false, data
-            };
-            createdGifts.push(giftObj);
-            objects.push(giftObj);
         });
 
         const bulbColors = ['#ff4d4d', '#ffd11a', '#4dff88', '#4da6ff'];
@@ -600,17 +588,17 @@
 
         const title = 'С Новым 2027!';
         const fontSize = Math.min(28, Math.floor(W / 14));
-        const stepX = fontSize * 0.65;
-        const startTextX = (W - (title.length - 1) * stepX) / 2;
+        const stepTitleX = fontSize * 0.65;
+        const startTextX = (W - (title.length - 1) * stepTitleX) / 2;
         [...title].forEach((char, i) => {
             if (char === ' ') return;
             objects.push({
-                type: 'letter', char, x: startTextX + i * stepX, y: H * 0.10,
+                type: 'letter', char, x: startTextX + i * stepTitleX, y: H * 0.10,
                 vx: 0, vy: 0, angle: 0, vAngle: 0, w: fontSize * 0.62, h: fontSize * 0.85,
                 shape: 'square', fontSize, pinned: true
             });
         });
-        
+
         function getExtents(b) {
             if (b.shape === 'circle') { const r = b.w / 2; return { hx: r, hy: r }; }
             const c = Math.abs(Math.cos(b.angle)), s = Math.abs(Math.sin(b.angle));
@@ -652,6 +640,7 @@
         }
 
         // --- УПРАВЛЕНИЕ ИНСТРУМЕНТАМИ ---
+                // --- УПРАВЛЕНИЕ ИНСТРУМЕНТАМИ ---
         let dragged = null, pointerDown = false, pointerPos = { x: 0, y: 0 };
         let startX = 0, startY = 0, lastX = 0, lastY = 0, lastActionTime = 0;
         const getPos = e => { const t = e.touches ? e.touches[0] : e; return { x: t.clientX, y: t.clientY }; };
@@ -674,11 +663,11 @@
                 });
                 return;
             }
-            if (currentTool === 'fire') { startFireSound(); applyFire(p.x, p.y); return; }
+            if (currentTool === 'fire') { if (typeof startFireSound === 'function') startFireSound(); applyFire(p.x, p.y); return; }
             if (currentTool === 'gun') { addBulletHole(p.x, p.y); lastActionTime = performance.now(); return; }
             if (currentTool === 'taser') { applyTaser(p.x, p.y); lastActionTime = performance.now(); return; }
             if (currentTool === 'firework') { spawnFirework(p.x, p.y); return; }
-            if (currentTool === 'hole') { startBlackHoleSound(); showRoast('Гравитация вышла из чата 🌀'); return; }
+            if (currentTool === 'hole') { if (typeof startBlackHoleSound === 'function') startBlackHoleSound(); showRoast('Гравитация вышла из чата 🌀'); return; }
 
             for (let i = objects.length - 1; i >= 0; i--) {
                 const b = objects[i];
@@ -707,9 +696,9 @@
         }
 
         function onUp() {
-            stopToolLoopSound();
+            if (typeof stopToolLoopSound === 'function') stopToolLoopSound();
             if (pointerDown && currentTool === 'hole') {
-                playHoleReleaseSound();
+                if (typeof playHoleReleaseSound === 'function') playHoleReleaseSound();
                 objects.forEach(o => {
                     const dx = o.x - pointerPos.x, dy = o.y - pointerPos.y;
                     const d = Math.hypot(dx, dy) || 1;
@@ -754,14 +743,12 @@
             }
             if (pointerDown && currentTool === 'fire') applyFire(pointerPos.x, pointerPos.y);
 
-            // Гравитационное затягивание чёрной дыры
             if (pointerDown && currentTool === 'hole') {
                 objects.forEach(o => {
                     const dx = pointerPos.x - o.x, dy = pointerPos.y - o.y;
                     const d = Math.hypot(dx, dy);
                     if (d < 280 && d > 8) {
                         o.pinned = false;
-                        // Тянем к центру + закручиваем по касательной
                         o.vx = o.vx * 0.9 + (dx / d) * 1.4 - (dy / d) * 1.1;
                         o.vy = o.vy * 0.9 + (dy / d) * 1.4 + (dx / d) * 1.1;
                         o.vAngle += 0.04;
@@ -773,25 +760,16 @@
             sCtx.fillStyle = isAsh ? 'rgba(180, 180, 190, 0.65)' : 'rgba(255,255,255,0.8)';
             sCtx.beginPath();
             for (let f of flakes) {
-                sCtx.moveTo(f.x, f.y);
-                sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-                f.y += f.s;
-                f.x += f.d;
-                if (f.y > H) {
-                    f.y = -5;
-                    f.x = Math.random() * W;
-                }
+                sCtx.moveTo(f.x, f.y); sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                f.y += f.s; f.x += f.d;
+                if (f.y > H) { f.y = -5; f.x = Math.random() * W; }
             }
             sCtx.fill();
 
             gCtx.clearRect(0, 0, W, H);
             gCtx.strokeStyle = 'rgba(255,255,255,0.2)';
-            gCtx.beginPath();
-            gCtx.moveTo(0, 8);
-            gCtx.lineTo(W, 8);
-            gCtx.stroke();
+            gCtx.beginPath(); gCtx.moveTo(0, 8); gCtx.lineTo(W, 8); gCtx.stroke();
 
-            // Визуал чёрной дыры
             if (pointerDown && currentTool === 'hole') {
                 const pulse = 26 + Math.sin(t * 0.02) * 5;
                 const grad = gCtx.createRadialGradient(pointerPos.x, pointerPos.y, 4, pointerPos.x, pointerPos.y, pulse * 2.2);
@@ -799,40 +777,30 @@
                 grad.addColorStop(0.45, 'rgba(120, 40, 220, 0.75)');
                 grad.addColorStop(1, 'rgba(120, 40, 220, 0)');
                 gCtx.fillStyle = grad;
-                gCtx.beginPath();
-                gCtx.arc(pointerPos.x, pointerPos.y, pulse * 2.2, 0, Math.PI * 2);
-                gCtx.fill();
+                gCtx.beginPath(); gCtx.arc(pointerPos.x, pointerPos.y, pulse * 2.2, 0, Math.PI * 2); gCtx.fill();
                 gCtx.fillStyle = '#000';
-                gCtx.beginPath();
-                gCtx.arc(pointerPos.x, pointerPos.y, pulse * 0.65, 0, Math.PI * 2);
-                gCtx.fill();
+                gCtx.beginPath(); gCtx.arc(pointerPos.x, pointerPos.y, pulse * 0.65, 0, Math.PI * 2); gCtx.fill();
             }
 
             for (let i = 0; i < objects.length; i++) {
                 const b = objects[i];
                 if (!b.pinned && b !== dragged) {
                     if (!(pointerDown && currentTool === 'hole')) b.vy += 0.45;
-                    b.x += b.vx;
-                    b.y += b.vy;
+                    b.x += b.vx; b.y += b.vy;
                     b.angle += b.vAngle;
-                    b.vx *= 0.985;
-                    b.vAngle *= 0.92;
+                    b.vx *= 0.985; b.vAngle *= 0.92;
 
                     const ext = getExtents(b);
                     const hitSpeed = Math.hypot(b.vx, b.vy);
                     if (b.type === 'bulb' && !b.broken && hitSpeed > 13 && (b.y + ext.hy >= floorY || b.x - ext.hx <= 0 || b.x + ext.hx >= W)) {
-                        if (Math.random() < 0.35) {
-                            b.broken = true;
-                            spawnSparks(b.x, b.y, b.color);
-                        }
+                        if (Math.random() < 0.35) { b.broken = true; spawnSparks(b.x, b.y, b.color); }
                     }
 
                     if (b.y + ext.hy >= floorY) {
                         if (Math.abs(b.vy) > 18 && b.type === 'gift') addCrack(b.x, floorY, Math.abs(b.vy) / 22);
                         b.y = floorY - ext.hy;
                         b.vy = Math.abs(b.vy) > 2.2 ? -b.vy * 0.35 : 0;
-                        b.vx *= 0.72;
-                        b.vAngle *= 0.5;
+                        b.vx *= 0.72; b.vAngle *= 0.5;
                         if (b.shape !== 'circle' && Math.abs(b.vAngle) < 0.05) {
                             const snap = Math.round(b.angle / (Math.PI / 2)) * (Math.PI / 2);
                             b.angle += (snap - b.angle) * 0.25;
@@ -840,18 +808,15 @@
                     }
                     if (b.y - ext.hy < 0) {
                         if (Math.abs(b.vy) > 16 && b.type === 'gift') addCrack(b.x, 0, Math.abs(b.vy) / 22);
-                        b.y = ext.hy;
-                        b.vy *= -0.45;
+                        b.y = ext.hy; b.vy *= -0.45;
                     }
                     if (b.x - ext.hx < 0) {
                         if (Math.abs(b.vx) > 18 && b.type === 'gift') addCrack(0, b.y, Math.abs(b.vx) / 22);
-                        b.x = ext.hx;
-                        b.vx *= -0.55;
+                        b.x = ext.hx; b.vx *= -0.55;
                     }
                     if (b.x + ext.hx > W) {
                         if (Math.abs(b.vx) > 18 && b.type === 'gift') addCrack(W, b.y, Math.abs(b.vx) / 22);
-                        b.x = W - ext.hx;
-                        b.vx *= -0.55;
+                        b.x = W - ext.hx; b.vx *= -0.55;
                     }
                 }
             }
@@ -865,21 +830,14 @@
                         const hit = checkCollision(b, o);
                         if (!hit) continue;
 
-                        b.pinned = false;
-                        o.pinned = false;
+                        b.pinned = false; o.pinned = false;
                         const { nx, ny, overlap } = hit;
-                        if (b === dragged) {
-                            o.x += nx * overlap;
-                            o.y += ny * overlap;
-                        } else if (o === dragged) {
-                            b.x -= nx * overlap;
-                            b.y -= ny * overlap;
-                        } else {
-                            b.x -= nx * (overlap * 0.5);
-                            b.y -= ny * (overlap * 0.5);
-                            o.x += nx * (overlap * 0.5);
-                            o.y += ny * (overlap * 0.5);
-                        }
+                        if (b === dragged) { o.x += nx * overlap; o.y += ny * overlap; }
+                        else if (o === dragged) { b.x -= nx * overlap; b.y -= ny * overlap; }
+                        else {
+                            b.x -= nx * (overlap * 0.5); b.y -= ny * (overlap * 0.5);
+                            o.x += nx * (overlap * 0.5); o.y += ny * (overlap * 0.5);
+                            }
 
                         if (iter === 0) {
                             const kx = b.vx - o.vx, ky = b.vy - o.vy;
@@ -887,26 +845,14 @@
                             if (velAlongNormal > 0) {
                                 const bounce = velAlongNormal > 2.5 ? 0.35 : 0;
                                 const p = velAlongNormal * (1 + bounce) * 0.5;
-                                if (b !== dragged) {
-                                    b.vx -= p * nx;
-                                    b.vy -= p * ny;
-                                }
-                                if (o !== dragged) {
-                                    o.vx += p * nx;
-                                    o.vy += p * ny;
-                                }
+                                if (b !== dragged) { b.vx -= p * nx; b.vy -= p * ny; }
+                                if (o !== dragged) { o.vx += p * nx; o.vy += p * ny; }
                             }
                             const tx = -ny, ty = nx;
                             const vt = (b.vx - o.vx) * tx + (b.vy - o.vy) * ty;
                             const frictionImpulse = vt * 0.38;
-                            if (b !== dragged) {
-                                b.vx -= frictionImpulse * tx;
-                                b.vy -= frictionImpulse * ty;
-                            }
-                            if (o !== dragged) {
-                                o.vx += frictionImpulse * tx;
-                                o.vy += frictionImpulse * ty;
-                            }
+                            if (b !== dragged) { b.vx -= frictionImpulse * tx; b.vy -= frictionImpulse * ty; }
+                            if (o !== dragged) { o.vx += frictionImpulse * tx; o.vy += frictionImpulse * ty; }
 
                             if (Math.abs(ny) > 0.75) {
                                 [b, o].forEach(box => {
@@ -931,63 +877,39 @@
                 if (b.type === 'bulb') {
                     if (b.broken) {
                         gCtx.fillStyle = '#4a5568';
-                        gCtx.beginPath();
-                        gCtx.ellipse(0, 0, 5, 7, 0, 0, Math.PI * 2);
-                        gCtx.fill();
+                        gCtx.beginPath(); gCtx.ellipse(0, 0, 5, 7, 0, 0, Math.PI * 2); gCtx.fill();
                     } else {
                         const glow = 0.6 + 0.4 * Math.sin(t * 0.005 + b.phase);
-                        gCtx.shadowColor = b.color;
-                        gCtx.shadowBlur = 14 * glow;
+                        gCtx.shadowColor = b.color; gCtx.shadowBlur = 14 * glow;
                         gCtx.fillStyle = b.color;
-                        gCtx.beginPath();
-                        gCtx.ellipse(0, 0, 6, 9, 0, 0, Math.PI * 2);
-                        gCtx.fill();
+                        gCtx.beginPath(); gCtx.ellipse(0, 0, 6, 9, 0, 0, Math.PI * 2); gCtx.fill();
                     }
                 } else if (b.type === 'letter') {
                     gCtx.font = `bold ${b.fontSize}px sans-serif`;
-                    gCtx.textAlign = 'center';
-                    gCtx.textBaseline = 'middle';
-                    gCtx.shadowColor = 'rgba(255,255,255,0.4)';
-                    gCtx.shadowBlur = 10;
+                    gCtx.textAlign = 'center'; gCtx.textBaseline = 'middle';
+                    gCtx.shadowColor = 'rgba(255,255,255,0.4)'; gCtx.shadowBlur = 10;
                     gCtx.fillStyle = '#fff';
                     gCtx.fillText(b.char, 0, 0);
                 } else if (b.shape === 'circle') {
                     const r = b.w / 2;
-                    gCtx.fillStyle = b.ribbon;
-                    gCtx.fillRect(-6, -r - 5, 12, 7);
-                    gCtx.fillStyle = b.color;
-                    gCtx.beginPath();
-                    gCtx.arc(0, 0, r, 0, Math.PI * 2);
-                    gCtx.fill();
-                    gCtx.fillStyle = 'rgba(255,255,255,0.28)';
-                    gCtx.beginPath();
-                    gCtx.arc(-r * 0.32, -r * 0.32, r * 0.25, 0, Math.PI * 2);
-                    gCtx.fill();
+                    gCtx.fillStyle = b.ribbon; gCtx.fillRect(-5, -r - 4, 10, 6);
+                    gCtx.fillStyle = b.color; gCtx.beginPath(); gCtx.arc(0, 0, r, 0, Math.PI * 2); gCtx.fill();
+                    gCtx.fillStyle = 'rgba(255,255,255,0.28)'; gCtx.beginPath();
+                    gCtx.arc(-r * 0.32, -r * 0.32, r * 0.25, 0, Math.PI * 2); gCtx.fill();
                 } else {
                     const hw = b.w / 2, hh = b.h / 2;
-                    gCtx.fillStyle = b.color;
-                    gCtx.beginPath();
-                    gCtx.roundRect(-hw, -hh, b.w, b.h, 10);
-                    gCtx.fill();
+                    gCtx.fillStyle = b.color; gCtx.beginPath(); gCtx.roundRect(-hw, -hh, b.w, b.h, 8); gCtx.fill();
                     gCtx.fillStyle = b.ribbon;
-                    gCtx.fillRect(-hw, -5, b.w, 10);
-                    gCtx.fillRect(-5, -hh, 10, b.h);
-                    gCtx.beginPath();
-                    gCtx.arc(-7, -hh - 3, 7, 0, Math.PI * 2);
-                    gCtx.arc(7, -hh - 3, 7, 0, Math.PI * 2);
-                    gCtx.fill();
+                    gCtx.fillRect(-hw, -3.5, b.w, 7); gCtx.fillRect(-3.5, -hh, 7, b.h);
+                    gCtx.beginPath(); gCtx.arc(-5, -hh - 2.5, 5, 0, Math.PI * 2); gCtx.arc(5, -hh - 2.5, 5, 0, Math.PI * 2); gCtx.fill();
                 }
                 gCtx.restore();
             }
 
-            // Отрисовка молний электрошокера
             for (let i = bolts.length - 1; i >= 0; i--) {
                 const bt = bolts[i];
                 bt.life -= 0.14;
-                if (bt.life <= 0) {
-                    bolts.splice(i, 1);
-                    continue;
-                }
+                if (bt.life <= 0) { bolts.splice(i, 1); continue; }
                 gCtx.strokeStyle = `rgba(120, 220, 255, ${bt.life})`;
                 gCtx.lineWidth = 2.2;
                 gCtx.beginPath();
@@ -998,24 +920,13 @@
 
             for (let i = particles.length - 1; i >= 0; i--) {
                 const sp = particles[i];
-                sp.x += sp.vx;
-                sp.y += sp.vy;
-                if (sp.isFirework) {
-                    sp.vx *= 0.96;
-                    sp.vy = sp.vy * 0.96 + 0.08;
-                } else if (!sp.isFire) {
-                    sp.vy += 0.25;
-                }
+                sp.x += sp.vx; sp.y += sp.vy;
+                if (sp.isFirework) { sp.vx *= 0.96; sp.vy = sp.vy * 0.96 + 0.08; }
+                else if (!sp.isFire) sp.vy += 0.25;
                 sp.life -= sp.isFire ? 0.05 : (sp.isFirework ? 0.025 : 0.04);
-                if (sp.life <= 0) {
-                    particles.splice(i, 1);
-                    continue;
-                }
-                gCtx.fillStyle = sp.color;
-                gCtx.globalAlpha = sp.life;
-                gCtx.beginPath();
-                gCtx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
-                gCtx.fill();
+                if (sp.life <= 0) { particles.splice(i, 1); continue; }
+                gCtx.fillStyle = sp.color; gCtx.globalAlpha = sp.life;
+                gCtx.beginPath(); gCtx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2); gCtx.fill();
                 gCtx.globalAlpha = 1;
             }
 
