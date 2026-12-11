@@ -533,23 +533,24 @@
             { color: '#8338ec', ribbon: '#ffbe0b' }
         ];
 
-        const base = Math.max(68, Math.min(82, Math.floor(W / 5.2)));
+        const base = Math.max(54, Math.min(64, Math.floor(W / 6.5)));
         const floorStart = H - 64;
         const createdGifts = [];
 
         giftsData.forEach((data, i) => {
             const isBottomRow = i < 3;
-            const pool = isBottomRow ? ['square', 'wide'] : shapes;
+            // Для верхнего этажа исключаем слишком высокие (tall) коробки, чтобы пирамидка не доставала до текста
+            const pool = isBottomRow ? ['square', 'wide'] : ['square', 'wide', 'circle'];
             const shape = pool[Math.floor(Math.random() * pool.length)];
             const pal = palettes[Math.floor(Math.random() * palettes.length)];
 
             let w = base, h = base;
-            if (shape === 'wide') { w = Math.round(base * 1.25); h = Math.round(base * 0.75); }
-            if (shape === 'tall') { w = Math.round(base * 0.76); h = Math.round(base * 1.25); }
+            if (shape === 'wide') { w = Math.round(base * 1.32); h = Math.round(base * 0.72); }
 
             let x, y;
             if (isBottomRow) {
-                const spacing = base * 1.28;
+                // Растягиваем нижний ряд по ширине экрана
+                const spacing = Math.min(base * 1.75, (W - 80) / 3);
                 x = W / 2 + (i - 1) * spacing;
                 y = floorStart - h / 2;
             } else {
@@ -580,13 +581,13 @@
         }
 
         const title = 'С Новым 2027!';
-        const fontSize = Math.min(26, Math.floor(W / 14));
+        const fontSize = Math.min(28, Math.floor(W / 14));
         const stepX = fontSize * 0.65;
         const startTextX = (W - (title.length - 1) * stepX) / 2;
         [...title].forEach((char, i) => {
             if (char === ' ') return;
             objects.push({
-                type: 'letter', char, x: startTextX + i * stepX, y: H * 0.13,
+                type: 'letter', char, x: startTextX + i * stepX, y: H * 0.10,
                 vx: 0, vy: 0, angle: 0, vAngle: 0, w: fontSize * 0.62, h: fontSize * 0.85,
                 shape: 'square', fontSize, pinned: true
             });
