@@ -533,33 +533,51 @@
             { color: '#8338ec', ribbon: '#ffbe0b' }
         ];
 
-        const base = Math.max(54, Math.min(64, Math.floor(W / 6.5)));
         const floorStart = H - 64;
-        const createdGifts = [];
+        const cols = W < 500 ? 7 : 12; // 7 коробок в ряд на телефоне, 12 на компьютере
+        const base = Math.max(36, Math.min(54, Math.floor((W - 24) / (cols * 1.18))));
 
-        giftsData.forEach((data, i) => {
-            const isBottomRow = i < 3;
-            // Для верхнего этажа исключаем слишком высокие (tall) коробки, чтобы пирамидка не доставала до текста
-            const pool = isBottomRow ? ['square', 'wide'] : ['square', 'wide', 'circle'];
-            const shape = pool[Math.floor(Math.random() * pool.length)];
-            const pal = palettes[Math.floor(Math.random() * palettes.length)];
+        // Делим все подарки на горизонтальные ряды
+        const layers = [];
+        for (let i = 0; i < giftsData.length; i += cols) {
+            layers.push(giftsData.slice(i, i + cols));
+        }
 
-            let w = base, h = base;
-            if (shape === 'wide') { w = Math.round(base * 1.32); h = Math.round(base * 0.72); }
+        let currentBottomY = floorStart;
+        layers.forEach((layerItems, layerIndex) => {
+            const isTopLayer = layerIndex === layers.length - 1;
+            // Нижние слои делаем плоскими коробками, а на верхний слой добавляем и круглые шары
+            const pool = isTopLayer ? ['square', 'wide', 'circle'] : ['square', 'wide'];
+            let maxLayerH = 0;
 
-            let x, y;
-            if (isBottomRow) {
-                // Растягиваем нижний ряд по ширине экрана
-                const spacing = Math.min(base * 1.75, (W - 80) / 3);
-                x = W / 2 + (i - 1) * spacing;
-                y = floorStart - h / 2;
-            } else {
-                const leftBase = createdGifts[i - 3];
-                const rightBase = createdGifts[i - 2];
-                x = (leftBase.x + rightBase.x) / 2;
-                const supportTop = Math.min(leftBase.y - leftBase.h / 2, rightBase.y - rightBase.h / 2);
-                y = supportTop - h / 2;
-            }
+            const prepared = layerItems.map(data => {
+                const shape = pool[Math.floor(Math.random() * pool.length)];
+                const pal = palettes[Math.floor(Math.random() * palettes.length)];
+                let w = base, h = base;
+                if (shape === 'wide') { w = Math.round(base * 1.22); h = Math.round(base * 0.76); }
+                if (h > maxLayerH) maxLayerH = h;
+                return { data, shape, pal, w, h };
+            });
+
+            const stepX = (W - 28) / cols;
+            // Сдвигаем нечётные ряды на пол-коробки (как кирпичная кладка), чтобы кучка стояла монолитно
+            const rowOffset = (layerIndex % 2) * (stepX * 0.35);
+            const rowWidth = (prepared.length - 1) * stepX;
+            const startX = W / 2 - rowWidth / 2 + rowOffset * 0.3;
+
+            prepared.forEach((item, colIndex) => {
+                const x = Math.max(item.w / 2 + 6, Math.min(W - item.w / 2 - 6, startX + colIndex * stepX));
+                const y = currentBottomY - item.h / 2 - 2; // Микрозазор 2px, чтобы ничего не отстреливало вверх
+                objects.push({
+                    type: 'gift', x, y,
+                    vx: 0, vy: 0, angle: 0, vAngle: 0,
+                    w: item.w, h: item.h, shape: item.shape,
+                    color: item.pal.color, ribbon: item.pal.ribbon, pinned: false, data: item.data
+                });
+            });
+
+            currentBottomY -= (maxLayerH + 3);
+        });
 
             const giftObj = {
                 type: 'gift', x, y,
