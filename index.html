@@ -26,10 +26,10 @@
             color: #ffcccc; padding: 12px 20px; border-radius: 18px;
             font-size: 1.25rem; font-weight: 700; line-height: 1.3;
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-            pointer-events: none; z-index: 5; opacity: 0; transition: all 0.25s ease;
+            pointer-events: none; z-index: 8; opacity: 0; transition: all 0.25s ease;
             text-align: center; width: 88%; max-width: 380px;
         }
-        .roast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        .roast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); pointer-events: auto; cursor: pointer; }
         .top-controls {
             position: fixed; top: 32px; right: 12px; z-index: 6;
             display: flex; gap: 6px;
@@ -221,8 +221,18 @@
             roastEl.textContent = customText || darkJokes[Math.floor(Math.random() * darkJokes.length)];
             roastEl.classList.add('show');
             clearTimeout(roastTimer);
-            roastTimer = setTimeout(() => roastEl.classList.remove('show'), 2300);
+            roastTimer = setTimeout(() => roastEl.classList.remove('show'), 2600);
         }
+
+        // Пасхалка при нажатии на всплывающую надпись по центру, если в ней есть "228"
+        roastEl.addEventListener('pointerdown', (e) => {
+            e.stopPropagation(); // Чтобы молоток или другие инструменты не сработали под плашкой
+            if (roastEl.textContent.includes('228 👽')) {
+                leafMode = !leafMode;
+                isAsh = false;
+                showRoast(leafMode ? 'Режим 228 активирован 🌿💨' : 'Обычный снег вернулся ❄️');
+            }
+        });
 
         // --- ЗВУКИ ---
         let audioCtx = null;
