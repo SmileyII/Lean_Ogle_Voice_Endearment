@@ -162,7 +162,38 @@
         let W = snowC.width = crackC.width = gameC.width = window.innerWidth;
         let H = snowC.height = crackC.height = gameC.height = window.innerHeight;
 
-        let currentTool = 'hand', isAsh = false;
+        let currentTool = 'hand', isAsh = false, leafMode = false;
+
+        function drawLeaf(ctx, x, y, r, angle) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.fillStyle = '#38b000';
+            ctx.strokeStyle = '#1b4332';
+            ctx.lineWidth = 0.8;
+            const s = r * 2.8;
+            const angles = [-1.15, -0.6, 0, 0.6, 1.15];
+            const lengths = [0.55, 0.85, 1.15, 0.85, 0.55];
+            angles.forEach((a, idx) => {
+                ctx.save();
+                ctx.rotate(a);
+                const len = s * lengths[idx];
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.quadraticCurveTo(-len * 0.25, -len * 0.5, 0, -len);
+                ctx.quadraticCurveTo(len * 0.25, -len * 0.5, 0, 0);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            });
+            // Стебелёк
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, s * 0.45);
+            ctx.stroke();
+            ctx.restore();
+        }
+        
         function setTool(tool, btn) {
             currentTool = tool;
             document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
@@ -670,12 +701,37 @@
         let startX = 0, startY = 0, lastX = 0, lastY = 0, lastActionTime = 0;
         const getPos = e => { const t = e.touches ? e.touches[0] : e; return { x: t.clientX, y: t.clientY }; };
 
+        let lastHammerTime = 0;
+
         function onDown(e) {
+            // Защита от двойного срабатывания touch + mouse на мобильных
+            if (pointerDown) return;
             startMusicLoop();
             const p = getPos(e);
             pointerDown = true; pointerPos = p;
 
+            // 1. Пасхалка: проверка нажатия на надпись "228" (в любом инструменте, кроме огня/пулемёта)
+            for (let i = objects.length - 1; i >= 0; i--) {
+                const b = objects[i];
+                if (b.type === 'letter' && (b.char === '2' || b.char === '8')) {
+                    if (Math.hypot(p.x - b.x, p.y - b.y) < b.fontSize * 0.75) {
+                        leafMode = !leafMode;
+                        isAsh = false;
+                        showRoast(leafMode ? 'Активирован режим 228 🌿💨' : 'Снег вернулся ❄️');
+                        // Слегка подбрасываем цифры от нажатия
+                        b.pinned = false;
+                        b.vy = -5;
+                        break;
+                    }
+                }
+            }
+
+            // 2. Молоток: строго 1 удар за одно касание пальцем
             if (currentTool === 'hammer') {
+                const now = performance.now();
+                if (now - lastHammerTime < 220) return;
+                lastHammerTime = now;
+
                 addCrack(p.x, p.y, 1.35, true);
                 objects.forEach(o => {
                     const dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy);
@@ -688,11 +744,12 @@
                 });
                 return;
             }
+
             if (currentTool === 'fire') { if (typeof startFireSound === 'function') startFireSound(); applyFire(p.x, p.y); return; }
             if (currentTool === 'gun') { addBulletHole(p.x, p.y); lastActionTime = performance.now(); return; }
             if (currentTool === 'taser') { applyTaser(p.x, p.y); lastActionTime = performance.now(); return; }
             if (currentTool === 'firework') { spawnFirework(p.x, p.y); return; }
-            if (currentTool === 'hole') { if (typeof startBlackHoleSound === 'function') startBlackHoleSound(); showRoast('Попа всё всасывает 🌀'); return; }
+            if (currentTool === 'hole') { if (typeof startBlackHoleSound === 'function') startBlackHoleSound(); showRoast('Гравитация вышла из чата 🌀'); return; }
 
             for (let i = objects.length - 1; i >= 0; i--) {
                 const b = objects[i];
@@ -782,14 +839,23 @@
             }
 
             sCtx.clearRect(0, 0, W, H);
-            sCtx.fillStyle = isAsh ? 'rgba(180, 180, 190, 0.65)' : 'rgba(255,255,255,0.8)';
-            sCtx.beginPath();
-            for (let f of flakes) {
-                sCtx.moveTo(f.x, f.y); sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-                f.y += f.s; f.x += f.d;
-                if (f.y > H) { f.y = -5; f.x = Math.random() * W; }
+            if (leafMode) {
+                for (let f of flakes) {
+                    f.y += f.s * 1.1;
+                    f.x += f.d + Math.sin(t * 0.002 + f.y * 0.02) * 0.6;
+                    drawLeaf(sCtx, f.x, f.y, f.r, Math.sin(t * 0.003 + f.x) * 0.8);
+                    if (f.y > H + 15) { f.y = -15; f.x = Math.random() * W; }
+                }
+            } else {
+                sCtx.fillStyle = isAsh ? 'rgba(180, 180, 190, 0.65)' : 'rgba(255,255,255,0.8)';
+                sCtx.beginPath();
+                for (let f of flakes) {
+                    sCtx.moveTo(f.x, f.y); sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    f.y += f.s; f.x += f.d;
+                    if (f.y > H) { f.y = -5; f.x = Math.random() * W; }
+                }
+                sCtx.fill();
             }
-            sCtx.fill();
 
             gCtx.clearRect(0, 0, W, H);
             gCtx.strokeStyle = 'rgba(255,255,255,0.2)';
