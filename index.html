@@ -760,7 +760,7 @@
             if (currentTool === 'gun') { addBulletHole(p.x, p.y); lastActionTime = performance.now(); return; }
             if (currentTool === 'taser') { applyTaser(p.x, p.y); lastActionTime = performance.now(); return; }
             if (currentTool === 'firework') { spawnFirework(p.x, p.y); return; }
-            if (currentTool === 'hole') { if (typeof startBlackHoleSound === 'function') startBlackHoleSound(); showRoast('Гравитация вышла из чата 🌀'); return; }
+            if (currentTool === 'hole') { if (typeof startBlackHoleSound === 'function') startBlackHoleSound(); showRoast('Всасывание попой активированно! 🌀'); return; }
 
             for (let i = objects.length - 1; i >= 0; i--) {
                 const b = objects[i];
